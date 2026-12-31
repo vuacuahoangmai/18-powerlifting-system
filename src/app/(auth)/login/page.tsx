@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, LogIn, Sparkles, Terminal } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { SystemPanel } from '@/components/system-ui/SystemPrimitives';
+import { BRAND_NAME, PLATFORM_NAME } from '@/lib/copy/system-copy';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -28,7 +29,9 @@ export default function LoginPage() {
       });
 
       if (error || !data.user) {
-        setErrorMsg(error?.message || 'Đăng nhập thất bại. Vui lòng kiểm tra lại email/mật khẩu.');
+        setErrorMsg(
+          error?.message || 'Đăng nhập thất bại. Vui lòng kiểm tra lại email hoặc mật khẩu.'
+        );
         return;
       }
 
@@ -45,7 +48,7 @@ export default function LoginPage() {
       }
       router.refresh();
     } catch {
-      setErrorMsg('Lỗi kết nối tới Hệ Thống. Thử lại sau.');
+      setErrorMsg('Không thể kết nối tới Hệ Thống. Vui lòng thử lại.');
     } finally {
       setLoading(false);
     }
@@ -54,15 +57,15 @@ export default function LoginPage() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4 py-8">
       <div className="mb-6 text-center">
-        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#00E5FF]/40 bg-[#00E5FF]/10 px-3 py-1 font-hud text-xs font-semibold tracking-widest uppercase text-[#00E5FF]">
+        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--sys-border-strong)] bg-[var(--sys-accent-soft)] px-3.5 py-1 font-hud text-xs font-bold tracking-wider text-[var(--sys-accent)]">
           <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
-          18 POWERLIFTING • THE SYSTEM
+          {BRAND_NAME} • {PLATFORM_NAME}
         </div>
-        <h1 className="font-hud text-3xl font-bold tracking-wider uppercase text-white">
-          SYSTEM ACCESS
+        <h1 className="font-hud text-4xl font-extrabold text-[var(--sys-text-strong)]">
+          Đăng nhập {PLATFORM_NAME}
         </h1>
-        <p className="mt-1.5 text-sm text-slate-400">
-          Đăng nhập để đồng bộ Status Window &amp; Nhiệm Vụ tập luyện.
+        <p className="mt-1.5 text-sm text-[var(--sys-text-muted)]">
+          Đồng bộ lịch tập, chỉ số cơ thể và tiến độ tuần cùng Coach.
         </p>
       </div>
 
@@ -71,16 +74,16 @@ export default function LoginPage() {
           {errorMsg && (
             <div
               role="alert"
-              className="rounded-lg border border-[#EF4444]/60 bg-[#EF4444]/10 px-3 py-2.5 text-sm text-red-200"
+              className="rounded-lg border border-[var(--sys-red)]/60 bg-[var(--sys-danger-bg)] px-3.5 py-2.5 text-sm text-[var(--sys-danger-text)]"
             >
-              <span className="font-hud font-bold text-[#EF4444]">[CẢNH BÁO] </span>
+              <strong className="font-hud text-[var(--sys-red)]">[LƯU Ý] </strong>
               {errorMsg}
             </div>
           )}
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="email" className="font-hud text-xs font-semibold tracking-wider uppercase text-slate-300">
-              Email Hunter / Coach
+            <label htmlFor="email" className="text-xs font-semibold text-[var(--sys-text)]">
+              Email tài khoản
             </label>
             <input
               id="email"
@@ -94,14 +97,14 @@ export default function LoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="hunter@18powerlifting.vn"
-              className="w-full rounded-lg border border-slate-700 bg-[#04070F]/80 px-3.5 py-2.5 text-white placeholder:text-slate-500 focus:border-[#00E5FF]"
+              placeholder="ten@18trainingsystem.vn"
+              className="sys-input w-full rounded-lg px-3.5 py-2.5 placeholder:text-[var(--sys-text-muted)]/60"
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="password" className="font-hud text-xs font-semibold tracking-wider uppercase text-slate-300">
-              Mật khẩu truy cập
+            <label htmlFor="password" className="text-xs font-semibold text-[var(--sys-text)]">
+              Mật khẩu
             </label>
             <div className="relative">
               <input
@@ -114,14 +117,14 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full rounded-lg border border-slate-700 bg-[#04070F]/80 py-2.5 pr-12 pl-3.5 text-white placeholder:text-slate-500 focus:border-[#00E5FF]"
+                className="sys-input w-full rounded-lg py-2.5 pr-12 pl-3.5 placeholder:text-[var(--sys-text-muted)]/60"
               />
               <button
                 type="button"
                 aria-pressed={showPassword}
                 aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute inset-y-0 right-1 my-auto inline-flex h-10 w-10 items-center justify-center rounded-md text-slate-400 hover:text-[#00E5FF]"
+                className="sys-compact-btn absolute inset-y-0 right-1 my-auto inline-flex h-10 w-10 items-center justify-center rounded-md text-[var(--sys-text-muted)] hover:text-[var(--sys-accent)]"
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -135,22 +138,24 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="sys-glow-btn flex min-h-12 w-full items-center justify-center gap-2 rounded-lg px-4 font-hud text-sm font-bold tracking-wider uppercase text-[#00E5FF] transition disabled:opacity-60"
+            className="sys-glow-btn flex min-h-12 w-full items-center justify-center gap-2 rounded-lg px-4 font-hud text-base font-bold transition disabled:opacity-60"
           >
             <LogIn className="h-4 w-4" aria-hidden="true" />
-            {loading ? 'ĐANG XÁC THỰC...' : 'KẾT NỐI HỆ THỐNG'}
+            {loading ? 'Đang xác thực...' : 'Đăng nhập ngay'}
           </button>
         </form>
       </SystemPanel>
 
       <div className="mt-5 text-center">
-        <p className="text-xs text-slate-400">Học viên mới gia nhập 18 Powerlifting?</p>
+        <p className="text-xs text-[var(--sys-text-muted)]">
+          Thành viên mới tham gia {BRAND_NAME}?
+        </p>
         <Link
           href="/awakening"
-          className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#3B82F6]/50 bg-[#3B82F6]/10 px-4 py-2 font-hud text-xs font-bold tracking-wider uppercase text-blue-300 hover:border-[#00E5FF] hover:text-[#00E5FF]"
+          className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--sys-border-strong)] bg-[var(--sys-accent-soft)] px-4 py-2 font-hud text-sm font-bold text-[var(--sys-accent)] hover:border-[var(--sys-accent)]"
         >
           <Sparkles className="h-4 w-4" aria-hidden="true" />
-          BẮT ĐẦU NGHI THỨC THỨC TỈNH (/awakening)
+          Thiết lập lộ trình mới (/awakening)
         </Link>
       </div>
     </main>

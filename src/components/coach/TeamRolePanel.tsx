@@ -52,9 +52,9 @@ export function TeamRolePanel({
 
   return (
     <SystemPanel>
-      <SystemHeaderTag label="PHÂN QUYỀN ĐỘI NGŨ (HEAD COACH ONLY)" />
-      <p className="mt-2 text-xs text-slate-400">
-        Assistant Coach chỉ xem danh sách, chỉ số check-in và đánh dấu đã nhắc check form Zalo; không sửa được macro program hay giáo án.
+      <SystemHeaderTag label="Phân quyền đội ngũ (Head Coach)" />
+      <p className="mt-2 text-xs text-[var(--sys-text-muted)]">
+        Assistant Coach chỉ xem danh sách, chỉ số check-in và đánh dấu đã nhắc check form Zalo; không sửa được chương trình hay giáo án.
       </p>
       <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3">
         {members
@@ -62,11 +62,11 @@ export function TeamRolePanel({
           .map((m) => (
             <div
               key={m.id}
-              className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-[#04070F]/75 px-3 py-2"
+              className="flex items-center justify-between gap-2 rounded-lg border border-[var(--sys-border)] bg-[var(--sys-surface-muted)] px-3 py-2"
             >
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-white">{m.full_name}</p>
-                <p className="flex items-center gap-1 font-hud text-[10px] uppercase text-[#3B82F6]">
+                <p className="truncate text-xs font-semibold text-[var(--sys-text-strong)]">{m.full_name}</p>
+                <p className="flex items-center gap-1 font-hud text-[11px] font-bold uppercase text-[var(--sys-accent-2)]">
                   <Shield className="h-3 w-3" aria-hidden="true" />
                   {m.role}
                 </p>
@@ -81,9 +81,9 @@ export function TeamRolePanel({
                       m.role === 'assistant_coach' ? 'hunter' : 'assistant_coach'
                     )
                   }
-                  className="shrink-0 rounded border border-slate-700 bg-slate-900 px-2.5 py-1 font-hud text-[10px] font-bold uppercase text-[#00E5FF] hover:border-[#00E5FF]"
+                  className="sys-compact-btn shrink-0 rounded border border-[var(--sys-border)] bg-[var(--sys-surface)] px-2.5 py-1 font-hud text-xs font-bold text-[var(--sys-accent)] hover:border-[var(--sys-accent)]"
                 >
-                  {m.role === 'assistant_coach' ? 'Hạ xuống Hunter' : 'Cấp Assistant'}
+                  {m.role === 'assistant_coach' ? 'Hạ xuống Thành viên' : 'Cấp Assistant'}
                 </button>
               )}
             </div>

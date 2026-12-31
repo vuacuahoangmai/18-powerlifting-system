@@ -11,29 +11,37 @@ import {
   Eye,
   EyeOff,
   Flame,
+  Moon,
+  Ruler,
   ShieldAlert,
   Sparkles,
+  Sun,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { CLASS_METADATA } from '@/lib/engine/macro-skeleton';
-import type { ClassType } from '@/lib/types/domain';
+import { useTheme } from '@/components/system-ui/ThemeProvider';
+import { BRAND_NAME, PLATFORM_NAME, PRICING_INFO } from '@/lib/copy/system-copy';
+import type { ClassType, ThemePreference } from '@/lib/types/domain';
 import { SystemPanel } from '@/components/system-ui/SystemPrimitives';
 
 const STEPS = [
-  { id: 1, title: 'Chọn Hệ Phái' },
-  { id: 2, title: 'Hồ Sơ Hunter' },
-  { id: 3, title: 'Chỉ Số & Sức Mạnh' },
-  { id: 4, title: 'Tiền Sử & Tài Khoản' },
+  { id: 1, title: 'Nhánh tập' },
+  { id: 2, title: 'Cá nhân' },
+  { id: 3, title: 'Chỉ số nền' },
+  { id: 4, title: 'Tài khoản' },
 ];
 
-export default function AwakeningPage() {
+export default function OnboardingSetupPage() {
   const router = useRouter();
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
+  const { theme, setTheme } = useTheme();
 
   const [step, setStep] = useState(1);
-  const [desiredClass, setDesiredClass] = useState<ClassType>('STRENGTH_POWER');
+  const [desiredClass, setDesiredClass] = useState<ClassType>('FITNESS');
+  const [themeChoice, setThemeChoice] = useState<ThemePreference>(theme);
+  const [hasCustomThemePick, setHasCustomThemePick] = useState(false);
+
   const [fullName, setFullName] = useState('');
-  const [hunterAlias, setHunterAlias] = useState('');
   const [phoneZalo, setPhoneZalo] = useState('');
   const [age, setAge] = useState('');
   const [gender, setGender] = useState<'male' | 'female' | 'other'>('male');
@@ -41,7 +49,12 @@ export default function AwakeningPage() {
 
   const [heightCm, setHeightCm] = useState('');
   const [bodyweightKg, setBodyweightKg] = useState('');
-  const [experienceLevel, setExperienceLevel] = useState<'beginner' | 'intermediate' | 'advanced'>('intermediate');
+  const [focusLabel, setFocusLabel] = useState('Vòng eo');
+  const [focusCm, setFocusCm] = useState('');
+  const [fitnessTestPr, setFitnessTestPr] = useState('');
+  const [experienceLevel, setExperienceLevel] = useState<'beginner' | 'intermediate' | 'advanced'>(
+    'intermediate'
+  );
   const [squat1rm, setSquat1rm] = useState('');
   const [bench1rm, setBench1rm] = useState('');
   const [deadlift1rm, setDeadlift1rm] = useState('');
@@ -55,6 +68,20 @@ export default function AwakeningPage() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [emailPendingNotice, setEmailPendingNotice] = useState<string | null>(null);
+
+  function handleSelectThemeQuick(next: ThemePreference) {
+    setHasCustomThemePick(true);
+    setThemeChoice(next);
+    void setTheme(next);
+  }
+
+  function handleSelectClass(cid: ClassType) {
+    setDesiredClass(cid);
+    if (cid === 'FITNESS' && !hasCustomThemePick) {
+      setThemeChoice('system_light');
+      void setTheme('system_light');
+    }
+  }
 
   function goToStep(nextStep: number) {
     setErrorMsg(null);
@@ -75,7 +102,7 @@ export default function AwakeningPage() {
     setErrorMsg(null);
 
     if (!email.trim() || password.length < 8) {
-      setErrorMsg('Email hợp lệ và Mật khẩu tối thiểu 8 ký tự là bắt buộc.');
+      setErrorMsg('Vui lòng nhập Email hợp lệ và Mật khẩu tối thiểu 8 ký tự.');
       return;
     }
 
@@ -86,13 +113,15 @@ export default function AwakeningPage() {
 
       const awakeningPayload = {
         full_name: fullName.trim(),
-        hunter_alias: hunterAlias.trim() || null,
         email: email.trim(),
         phone_zalo: phoneZalo.trim() || null,
         age: age ? Number(age) : null,
         gender,
         height_cm: heightCm ? Number(heightCm) : null,
         bodyweight_kg: Number(bodyweightKg),
+        focus_measurement_label: focusLabel.trim() || 'Vòng eo',
+        focus_measurement_cm: focusCm ? Number(focusCm) : null,
+        fitness_test_pr: fitnessTestPr.trim() || null,
         desired_class: desiredClass,
         training_days_per_week: trainingDays,
         squat_1rm_kg: squat1rm ? Number(squat1rm) : null,
@@ -101,6 +130,8 @@ export default function AwakeningPage() {
         experience_level: experienceLevel,
         goals_note: goalsNote.trim() || null,
         injury_history: injuryHistory.trim() || null,
+        theme_preference: themeChoice,
+        rpg_mode: false,
       };
 
       const { data, error } = await supabase.auth.signUp({
@@ -127,7 +158,7 @@ export default function AwakeningPage() {
         setEmailPendingNotice(email.trim());
       }
     } catch {
-      setErrorMsg('Không thể hoàn tất nghi thức Thức Tỉnh. Vui lòng thử lại.');
+      setErrorMsg('Không thể hoàn tất thiết lập lộ trình. Vui lòng thử lại.');
     } finally {
       setLoading(false);
     }
@@ -138,24 +169,23 @@ export default function AwakeningPage() {
       <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-center px-4 py-8">
         <SystemPanel>
           <div className="text-center">
-            <CheckCircle2 className="mx-auto h-12 w-12 text-[#22C55E]" aria-hidden="true" />
-            <p className="mt-3 font-hud text-xs font-bold tracking-widest uppercase text-[#00E5FF]">
-              [THÔNG BÁO HỆ THỐNG]
+            <CheckCircle2 className="mx-auto h-12 w-12 text-[var(--sys-green)]" aria-hidden="true" />
+            <p className="mt-3 font-hud text-sm font-bold text-[var(--sys-accent)]">
+              {PLATFORM_NAME}
             </p>
-            <h1 className="mt-1 font-hud text-2xl font-bold text-white">
-              HỒ SƠ THỨC TỈNH ĐÃ TIẾP NHẬN
+            <h1 className="mt-1 font-hud text-3xl font-bold text-[var(--sys-text-strong)]">
+              Xác nhận Email kích hoạt
             </h1>
-            <p className="mt-3 text-sm text-slate-300">
-              Hệ thống đã ghi nhận hồ sơ <strong className="text-[#00E5FF]">{desiredClass}</strong> của bạn và gửi về hàng đợi duyệt của Coach.
-            </p>
-            <p className="mt-2 rounded-lg border border-slate-700/80 bg-[#04070F]/70 p-3 text-xs text-slate-300">
-              Vui lòng mở email <strong className="text-white">{emailPendingNotice}</strong> để xác nhận tài khoản trước khi đăng nhập xem Status Window.
+            <p className="mt-3 text-sm leading-relaxed text-[var(--sys-text)]">
+              Hồ sơ của bạn đã được ghi nhận cho{' '}
+              <strong className="text-[var(--sys-text-strong)]">{emailPendingNotice}</strong>.
+              Vui lòng mở hộp thư xác nhận link kích hoạt, sau đó Coach sẽ duyệt và mở lộ trình 16 tuần trên {PLATFORM_NAME}.
             </p>
             <Link
               href="/login"
-              className="sys-glow-btn mt-5 inline-flex min-h-11 items-center justify-center rounded-lg px-6 font-hud text-sm font-bold tracking-wider uppercase text-[#00E5FF]"
+              className="sys-glow-btn mt-6 inline-flex min-h-11 items-center justify-center rounded-lg px-5 font-hud text-sm font-bold"
             >
-              ĐẾN TRANG ĐĂNG NHẬP
+              Về trang Đăng nhập
             </Link>
           </div>
         </SystemPanel>
@@ -164,80 +194,108 @@ export default function AwakeningPage() {
   }
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-xl px-4 py-6 pb-14">
-      <header className="mb-5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 font-hud text-xs font-bold tracking-widest uppercase text-[#00E5FF]">
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
-            18 POWERLIFTING • AWAKENING
-          </span>
-          <Link href="/login" className="text-xs text-slate-400 hover:text-[#00E5FF]">
+    <main className="mx-auto w-full max-w-2xl px-4 py-6 pb-16">
+      <div className="mb-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--sys-border-strong)] bg-[var(--sys-accent-soft)] px-3 py-1 font-hud text-xs font-bold text-[var(--sys-accent)]">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            {BRAND_NAME} • {PLATFORM_NAME}
+          </div>
+          <Link href="/login" className="text-xs font-semibold text-[var(--sys-text-muted)] hover:text-[var(--sys-accent)]">
             Đã có tài khoản? Đăng nhập
           </Link>
         </div>
 
-        <h1 className="mt-2 font-hud text-2xl font-bold tracking-wide uppercase text-white">
-          NGHI THỨC THỨC TỈNH
+        <h1 className="mt-3 font-hud text-3xl font-extrabold text-[var(--sys-text-strong)]">
+          Thiết lập lộ trình tập luyện
         </h1>
-        <p className="mt-1 text-xs text-slate-400">
-          Hoàn tất 4 bước để Hệ Thống khởi tạo hồ sơ Hunter &amp; lộ trình 16 tuần.
+        <p className="mt-1 text-sm text-[var(--sys-text-muted)]">
+          Thông số nền bạn nhập ở đây sẽ hiển thị ngay trên Tổng quan từ ngày đầu và giúp Coach thiết kế giáo án 16 tuần phù hợp nhất.
         </p>
 
-        <nav aria-label="Tiến độ đăng ký" className="mt-4">
-          <ol className="grid grid-cols-4 gap-1.5">
-            {STEPS.map((s) => {
-              const active = s.id === step;
-              const done = s.id < step;
-              return (
-                <li
-                  key={s.id}
-                  aria-current={active ? 'step' : undefined}
-                  className={`rounded-md border px-2 py-1.5 text-center ${
-                    active
-                      ? 'border-[#00E5FF] bg-[#00E5FF]/15 text-[#00E5FF]'
-                      : done
-                        ? 'border-[#22C55E]/50 bg-[#22C55E]/10 text-[#22C55E]'
-                        : 'border-slate-800 bg-slate-900/50 text-slate-500'
-                  }`}
-                >
-                  <div className="tabular-nums font-hud text-[11px] font-bold">BƯỚC {s.id}</div>
-                  <div className="truncate text-[10px]">{s.title}</div>
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
-      </header>
+        {/* Quick Appearance Toggle right at Onboarding */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--sys-border)] bg-[var(--sys-surface)] px-3.5 py-2.5">
+          <span className="text-xs font-semibold text-[var(--sys-text)]">
+            Giao diện hiển thị:
+          </span>
+          <div className="flex gap-1.5" role="group" aria-label="Chọn giao diện sáng hoặc tối">
+            <button
+              type="button"
+              onClick={() => handleSelectThemeQuick('system_light')}
+              className={`sys-compact-btn inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-hud text-xs font-bold transition ${
+                themeChoice === 'system_light'
+                  ? 'border-[var(--sys-accent)] bg-[var(--sys-accent-soft)] text-[var(--sys-accent)]'
+                  : 'border-[var(--sys-border)] bg-[var(--sys-surface-muted)] text-[var(--sys-text-muted)]'
+              }`}
+            >
+              <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+              Sáng gọn gàng
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectThemeQuick('miami_vice')}
+              className={`sys-compact-btn inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-hud text-xs font-bold transition ${
+                themeChoice !== 'system_light'
+                  ? 'border-[var(--sys-accent)] bg-[var(--sys-accent-soft)] text-[var(--sys-accent)]'
+                  : 'border-[var(--sys-border)] bg-[var(--sys-surface-muted)] text-[var(--sys-text-muted)]'
+              }`}
+            >
+              <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+              Tối hiệu suất
+            </button>
+          </div>
+        </div>
+
+        {/* Progress indicator */}
+        <ol className="mt-4 grid grid-cols-4 gap-2" aria-label="Tiến độ đăng ký">
+          {STEPS.map((s) => (
+            <li key={s.id} className="space-y-1">
+              <div
+                className={`h-1.5 rounded-full transition ${
+                  step >= s.id ? 'bg-[var(--sys-accent)]' : 'bg-[var(--sys-surface-muted)]'
+                }`}
+              />
+              <p
+                className={`truncate font-hud text-xs font-semibold ${
+                  step === s.id ? 'text-[var(--sys-accent)]' : 'text-[var(--sys-text-muted)]'
+                }`}
+              >
+                {s.id}. {s.title}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </div>
 
       <SystemPanel>
         <form onSubmit={handleSubmit} className="space-y-4">
           {errorMsg && (
             <div
               role="alert"
-              className="rounded-lg border border-[#EF4444]/60 bg-[#EF4444]/10 px-3 py-2 text-xs text-red-200"
+              className="rounded-lg border border-[var(--sys-red)]/60 bg-[var(--sys-danger-bg)] px-3.5 py-2.5 text-sm text-[var(--sys-danger-text)]"
             >
-              <strong className="font-hud text-[#EF4444]">[CẢNH BÁO] </strong>
+              <strong className="font-hud text-[var(--sys-red)]">[LƯU Ý] </strong>
               {errorMsg}
             </div>
           )}
 
           {step === 1 && (
             <div className="space-y-3">
-              <h2 ref={stepHeadingRef} tabIndex={-1} className="font-hud text-lg font-bold text-white outline-none">
-                BƯỚC 1: CHỌN HỆ PHÁI (CLASS)
+              <h2 ref={stepHeadingRef} tabIndex={-1} className="font-hud text-xl font-bold text-[var(--sys-text-strong)] outline-none">
+                Bước 1: Chọn nhánh tập luyện (Track)
               </h2>
-              <fieldset className="space-y-2.5">
-                <legend className="visually-hidden">Chọn Hệ phái tập luyện</legend>
+              <fieldset className="space-y-3">
+                <legend className="visually-hidden">Chọn nhánh tập luyện</legend>
                 {(['FITNESS', 'STRENGTH_POWER', 'HYBRID'] as ClassType[]).map((cid) => {
                   const meta = CLASS_METADATA[cid];
                   const selected = desiredClass === cid;
                   return (
                     <label
                       key={cid}
-                      className={`block cursor-pointer rounded-xl border p-3.5 transition ${
+                      className={`block cursor-pointer rounded-xl border p-4 transition ${
                         selected
-                          ? 'border-[#00E5FF] bg-[#00E5FF]/10 shadow-[0_0_20px_rgba(0,229,255,0.18)]'
-                          : 'border-slate-700/80 bg-[#04070F]/60 hover:border-slate-500'
+                          ? 'border-[var(--sys-accent)] bg-[var(--sys-accent-soft)]'
+                          : 'border-[var(--sys-border)] bg-[var(--sys-surface-muted)] hover:border-[var(--sys-border-strong)]'
                       }`}
                     >
                       <div className="flex items-start gap-3">
@@ -246,25 +304,25 @@ export default function AwakeningPage() {
                           name="desired_class"
                           value={cid}
                           checked={selected}
-                          onChange={() => setDesiredClass(cid)}
-                          className="mt-1 h-4 w-4 accent-[#00E5FF]"
+                          onChange={() => handleSelectClass(cid)}
+                          className="mt-1 h-4 w-4 accent-[var(--sys-accent)]"
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-hud text-base font-bold text-white">
+                            <span className="font-hud text-lg font-bold text-[var(--sys-text-strong)]">
                               {meta.name}
                             </span>
-                            <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-hud text-[10px] text-[#00E5FF]">
+                            <span className="rounded border border-[var(--sys-border)] bg-[var(--sys-surface)] px-2 py-0.5 font-hud text-xs font-bold text-[var(--sys-accent)]">
                               {meta.metricLabel}
                             </span>
                           </div>
-                          <p className="mt-0.5 text-xs font-medium text-blue-300">{meta.tagline}</p>
-                          <p className="mt-1 text-xs text-slate-400">{meta.description}</p>
-                          <div className="mt-2 flex flex-wrap gap-1">
+                          <p className="mt-0.5 text-xs font-semibold text-[var(--sys-accent-2)]">{meta.tagline}</p>
+                          <p className="mt-1 text-xs text-[var(--sys-text)]">{meta.description}</p>
+                          <div className="mt-2 flex flex-wrap gap-1.5">
                             {meta.phasesSummary.map((p) => (
                               <span
                                 key={p}
-                                className="rounded bg-slate-800/90 px-1.5 py-0.5 text-[10px] text-slate-300"
+                                className="rounded bg-[var(--sys-surface)] px-2 py-0.5 text-[11px] text-[var(--sys-text-muted)]"
                               >
                                 {p}
                               </span>
@@ -276,57 +334,48 @@ export default function AwakeningPage() {
                   );
                 })}
               </fieldset>
+
+              <div className="rounded-xl border border-[var(--sys-border)] bg-[var(--sys-surface-muted)] px-3.5 py-2.5 text-xs text-[var(--sys-text-muted)]">
+                <strong className="text-[var(--sys-text-strong)]">Mức phí niêm yết {BRAND_NAME}:</strong>{' '}
+                {PLATFORM_NAME} {PRICING_INFO.subscriptionMonthly} (hoặc {PRICING_INFO.subscriptionYearly}) • Coaching 1:1 (16 tuần): {PRICING_INFO.coaching16Weeks}.
+              </div>
+
               <button
                 type="button"
                 onClick={() => goToStep(2)}
-                className="sys-glow-btn flex min-h-12 w-full items-center justify-center gap-2 rounded-lg font-hud text-sm font-bold tracking-wider uppercase text-[#00E5FF]"
+                className="sys-glow-btn flex min-h-12 w-full items-center justify-center gap-2 rounded-lg font-hud text-base font-bold"
               >
-                TIẾP TỤC: HỒ SƠ HUNTER <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                Tiếp tục: Thông tin cá nhân <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           )}
 
           {step === 2 && (
-            <div className="space-y-3.5">
-              <h2 ref={stepHeadingRef} tabIndex={-1} className="font-hud text-lg font-bold text-white outline-none">
-                BƯỚC 2: THÔNG TIN CƠ BẢN &amp; LỊCH TẬP
+            <div className="space-y-4">
+              <h2 ref={stepHeadingRef} tabIndex={-1} className="font-hud text-xl font-bold text-[var(--sys-text-strong)] outline-none">
+                Bước 2: Thông tin thành viên &amp; lịch tập
               </h2>
-
-              <div className="flex flex-col gap-1">
-                <label htmlFor="fullName" className="text-xs font-medium text-slate-300">
-                  Họ và Tên <span className="text-[#EF4444]">*</span>
-                </label>
-                <input
-                  id="fullName"
-                  name="fullName"
-                  type="text"
-                  autoComplete="name"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Nguyễn Văn Minh"
-                  className="rounded-lg border border-slate-700 bg-[#04070F]/80 px-3 py-2.5 text-white focus:border-[#00E5FF]"
-                />
-              </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="flex flex-col gap-1">
-                  <label htmlFor="hunterAlias" className="text-xs font-medium text-slate-300">
-                    Biệt danh (Hunter Alias)
+                  <label htmlFor="fullName" className="text-xs font-semibold text-[var(--sys-text)]">
+                    Họ và Tên <span className="text-[var(--sys-red)]">*</span>
                   </label>
                   <input
-                    id="hunterAlias"
-                    name="hunterAlias"
+                    id="fullName"
+                    name="fullName"
                     type="text"
-                    value={hunterAlias}
-                    onChange={(e) => setHunterAlias(e.target.value)}
-                    placeholder="Sói Sắt / Shadow"
-                    className="rounded-lg border border-slate-700 bg-[#04070F]/80 px-3 py-2.5 text-white focus:border-[#00E5FF]"
+                    autoComplete="name"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Nguyễn Văn Minh"
+                    className="sys-input rounded-lg px-3 py-2.5"
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label htmlFor="phoneZalo" className="text-xs font-medium text-slate-300">
-                    SĐT / Zalo check form
+                  <label htmlFor="phoneZalo" className="text-xs font-semibold text-[var(--sys-text)]">
+                    Số điện thoại / Zalo check form
                   </label>
                   <input
                     id="phoneZalo"
@@ -336,14 +385,14 @@ export default function AwakeningPage() {
                     value={phoneZalo}
                     onChange={(e) => setPhoneZalo(e.target.value)}
                     placeholder="090xxxxxxx"
-                    className="rounded-lg border border-slate-700 bg-[#04070F]/80 px-3 py-2.5 text-white focus:border-[#00E5FF]"
+                    className="sys-input rounded-lg px-3 py-2.5"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label htmlFor="age" className="text-xs font-medium text-slate-300">
+                  <label htmlFor="age" className="text-xs font-semibold text-[var(--sys-text)]">
                     Tuổi
                   </label>
                   <input
@@ -354,11 +403,11 @@ export default function AwakeningPage() {
                     value={age}
                     onChange={(e) => setAge(e.target.value)}
                     placeholder="24"
-                    className="tabular-nums rounded-lg border border-slate-700 bg-[#04070F]/80 px-3 py-2.5 text-white focus:border-[#00E5FF]"
+                    className="sys-input tabular-nums rounded-lg px-3 py-2.5"
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label htmlFor="gender" className="text-xs font-medium text-slate-300">
+                  <label htmlFor="gender" className="text-xs font-semibold text-[var(--sys-text)]">
                     Giới tính
                   </label>
                   <select
@@ -366,7 +415,7 @@ export default function AwakeningPage() {
                     name="gender"
                     value={gender}
                     onChange={(e) => setGender(e.target.value as 'male' | 'female' | 'other')}
-                    className="rounded-lg border border-slate-700 bg-[#04070F]/80 px-3 py-2.5 text-white focus:border-[#00E5FF]"
+                    className="sys-input rounded-lg px-3 py-2.5"
                   >
                     <option value="male">Nam</option>
                     <option value="female">Nữ</option>
@@ -376,7 +425,7 @@ export default function AwakeningPage() {
               </div>
 
               <fieldset className="flex flex-col gap-1.5">
-                <legend className="text-xs font-medium text-slate-300">
+                <legend className="text-xs font-semibold text-[var(--sys-text)]">
                   Số buổi tập cam kết / tuần
                 </legend>
                 <div className="grid grid-cols-5 gap-2">
@@ -387,8 +436,8 @@ export default function AwakeningPage() {
                       onClick={() => setTrainingDays(d)}
                       className={`tabular-nums min-h-11 rounded-lg border font-hud text-sm font-bold ${
                         trainingDays === d
-                          ? 'border-[#00E5FF] bg-[#00E5FF]/20 text-[#00E5FF]'
-                          : 'border-slate-700 bg-[#04070F]/70 text-slate-300'
+                          ? 'border-[var(--sys-accent)] bg-[var(--sys-accent-soft)] text-[var(--sys-accent)]'
+                          : 'border-[var(--sys-border)] bg-[var(--sys-surface-muted)] text-[var(--sys-text-muted)]'
                       }`}
                     >
                       {d} buổi
@@ -401,31 +450,31 @@ export default function AwakeningPage() {
                 <button
                   type="button"
                   onClick={() => goToStep(1)}
-                  className="inline-flex min-h-12 items-center justify-center gap-1 rounded-lg border border-slate-700 px-4 font-hud text-xs font-semibold uppercase text-slate-300"
+                  className="inline-flex min-h-12 items-center justify-center gap-1 rounded-lg border border-[var(--sys-border)] px-4 font-hud text-sm font-semibold text-[var(--sys-text)]"
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Quay lại
                 </button>
                 <button
                   type="button"
                   onClick={() => goToStep(3)}
-                  className="sys-glow-btn flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg font-hud text-sm font-bold uppercase text-[#00E5FF]"
+                  className="sys-glow-btn flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg font-hud text-base font-bold"
                 >
-                  TIẾP TỤC <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  Tiếp tục <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
           )}
 
           {step === 3 && (
-            <div className="space-y-3.5">
-              <h2 ref={stepHeadingRef} tabIndex={-1} className="font-hud text-lg font-bold text-white outline-none">
-                BƯỚC 3: SỐ ĐO &amp; MỨC TẠ HIỆN TẠI
+            <div className="space-y-4">
+              <h2 ref={stepHeadingRef} tabIndex={-1} className="font-hud text-xl font-bold text-[var(--sys-text-strong)] outline-none">
+                Bước 3: Số đo &amp; chỉ số nền
               </h2>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label htmlFor="bodyweightKg" className="text-xs font-medium text-slate-300">
-                    Cân nặng hiện tại (kg) <span className="text-[#EF4444]">*</span>
+                  <label htmlFor="bodyweightKg" className="text-xs font-semibold text-[var(--sys-text)]">
+                    Cân nặng hiện tại (kg) <span className="text-[var(--sys-red)]">*</span>
                   </label>
                   <input
                     id="bodyweightKg"
@@ -436,11 +485,11 @@ export default function AwakeningPage() {
                     value={bodyweightKg}
                     onChange={(e) => setBodyweightKg(e.target.value)}
                     placeholder="72.5"
-                    className="tabular-nums rounded-lg border border-slate-700 bg-[#04070F]/80 px-3 py-2.5 text-white focus:border-[#00E5FF]"
+                    className="sys-input tabular-nums rounded-lg px-3 py-2.5"
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label htmlFor="heightCm" className="text-xs font-medium text-slate-300">
+                  <label htmlFor="heightCm" className="text-xs font-semibold text-[var(--sys-text)]">
                     Chiều cao (cm)
                   </label>
                   <input
@@ -451,13 +500,67 @@ export default function AwakeningPage() {
                     value={heightCm}
                     onChange={(e) => setHeightCm(e.target.value)}
                     placeholder="173"
-                    className="tabular-nums rounded-lg border border-slate-700 bg-[#04070F]/80 px-3 py-2.5 text-white focus:border-[#00E5FF]"
+                    className="sys-input tabular-nums rounded-lg px-3 py-2.5"
                   />
                 </div>
               </div>
 
+              {(desiredClass === 'FITNESS' || desiredClass === 'HYBRID') && (
+                <div className="rounded-xl border border-[var(--sys-border)] bg-[var(--sys-surface-muted)] p-3.5">
+                  <p className="mb-2 flex items-center gap-1.5 font-hud text-sm font-bold text-[var(--sys-accent)]">
+                    <Ruler className="h-4 w-4" aria-hidden="true" />
+                    Số đo vòng trọng tâm ban đầu
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="focusLabel" className="text-xs text-[var(--sys-text-muted)]">
+                        Vị trí đo ưu tiên
+                      </label>
+                      <input
+                        id="focusLabel"
+                        type="text"
+                        value={focusLabel}
+                        onChange={(e) => setFocusLabel(e.target.value)}
+                        placeholder="Vòng eo / Vòng ngực"
+                        className="sys-input rounded-lg px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="focusCm" className="text-xs text-[var(--sys-text-muted)]">
+                        Số đo hiện tại (cm)
+                      </label>
+                      <input
+                        id="focusCm"
+                        type="text"
+                        inputMode="decimal"
+                        value={focusCm}
+                        onChange={(e) => setFocusCm(e.target.value)}
+                        placeholder="78.5"
+                        className="sys-input tabular-nums rounded-lg px-3 py-2 text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {desiredClass === 'STRENGTH_POWER' && (
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="fitnessTestPr" className="text-xs font-semibold text-[var(--sys-text)]">
+                    Bài test thể lực (Fitness Test — rep / cm, nếu đã test)
+                  </label>
+                  <input
+                    id="fitnessTestPr"
+                    type="text"
+                    value={fitnessTestPr}
+                    onChange={(e) => setFitnessTestPr(e.target.value)}
+                    placeholder="Ví dụ: Bật xa 245cm hoặc Pull-up 15 rep"
+                    className="sys-input rounded-lg px-3 py-2.5 text-sm"
+                  />
+                </div>
+              )}
+
               <div className="flex flex-col gap-1">
-                <label htmlFor="experienceLevel" className="text-xs font-medium text-slate-300">
+                <label htmlFor="experienceLevel" className="text-xs font-semibold text-[var(--sys-text)]">
                   Kinh nghiệm tập luyện
                 </label>
                 <select
@@ -467,7 +570,7 @@ export default function AwakeningPage() {
                   onChange={(e) =>
                     setExperienceLevel(e.target.value as 'beginner' | 'intermediate' | 'advanced')
                   }
-                  className="rounded-lg border border-slate-700 bg-[#04070F]/80 px-3 py-2.5 text-white focus:border-[#00E5FF]"
+                  className="sys-input rounded-lg px-3 py-2.5"
                 >
                   <option value="beginner">Mới tập (&lt; 6 tháng)</option>
                   <option value="intermediate">Trung bình (6 tháng – 2 năm)</option>
@@ -475,14 +578,14 @@ export default function AwakeningPage() {
                 </select>
               </div>
 
-              <div className="rounded-lg border border-[#3B82F6]/30 bg-[#04070F]/50 p-3">
-                <p className="mb-2 flex items-center gap-1.5 font-hud text-xs font-bold uppercase text-blue-300">
-                  <Dumbbell className="h-3.5 w-3.5" aria-hidden="true" />
+              <div className="rounded-xl border border-[var(--sys-border)] bg-[var(--sys-surface-muted)] p-3.5">
+                <p className="mb-2 flex items-center gap-1.5 font-hud text-sm font-bold text-[var(--sys-accent-2)]">
+                  <Dumbbell className="h-4 w-4" aria-hidden="true" />
                   1RM ước tính hoặc mức tạ đang tập (kg)
                 </p>
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <label htmlFor="squat1rm" className="text-[11px] text-slate-400">
+                    <label htmlFor="squat1rm" className="text-xs text-[var(--sys-text-muted)]">
                       Squat
                     </label>
                     <input
@@ -492,11 +595,11 @@ export default function AwakeningPage() {
                       value={squat1rm}
                       onChange={(e) => setSquat1rm(e.target.value)}
                       placeholder="140"
-                      className="tabular-nums mt-0.5 w-full rounded border border-slate-700 bg-[#091122] px-2.5 py-2 text-sm text-white focus:border-[#00E5FF]"
+                      className="sys-input tabular-nums mt-0.5 w-full rounded-lg px-2.5 py-2 text-sm"
                     />
                   </div>
                   <div>
-                    <label htmlFor="bench1rm" className="text-[11px] text-slate-400">
+                    <label htmlFor="bench1rm" className="text-xs text-[var(--sys-text-muted)]">
                       Bench
                     </label>
                     <input
@@ -506,11 +609,11 @@ export default function AwakeningPage() {
                       value={bench1rm}
                       onChange={(e) => setBench1rm(e.target.value)}
                       placeholder="95"
-                      className="tabular-nums mt-0.5 w-full rounded border border-slate-700 bg-[#091122] px-2.5 py-2 text-sm text-white focus:border-[#00E5FF]"
+                      className="sys-input tabular-nums mt-0.5 w-full rounded-lg px-2.5 py-2 text-sm"
                     />
                   </div>
                   <div>
-                    <label htmlFor="deadlift1rm" className="text-[11px] text-slate-400">
+                    <label htmlFor="deadlift1rm" className="text-xs text-[var(--sys-text-muted)]">
                       Deadlift
                     </label>
                     <input
@@ -520,23 +623,23 @@ export default function AwakeningPage() {
                       value={deadlift1rm}
                       onChange={(e) => setDeadlift1rm(e.target.value)}
                       placeholder="170"
-                      className="tabular-nums mt-0.5 w-full rounded border border-slate-700 bg-[#091122] px-2.5 py-2 text-sm text-white focus:border-[#00E5FF]"
+                      className="sys-input tabular-nums mt-0.5 w-full rounded-lg px-2.5 py-2 text-sm"
                     />
                   </div>
                 </div>
               </div>
 
               <div className="flex flex-col gap-1">
-                <label htmlFor="goalsNote" className="text-xs font-medium text-slate-300">
-                  Mục tiêu 16 tuần tới
+                <label htmlFor="goalsNote" className="text-xs font-semibold text-[var(--sys-text)]">
+                  Mục tiêu trong 16 tuần tới
                 </label>
                 <textarea
                   id="goalsNote"
                   rows={2}
                   value={goalsNote}
                   onChange={(e) => setGoalsNote(e.target.value)}
-                  placeholder="Ví dụ: Tăng tổng SBD lên 450kg hoặc giảm mỡ giữ cơ xuống 68kg..."
-                  className="rounded-lg border border-slate-700 bg-[#04070F]/80 px-3 py-2 text-sm text-white focus:border-[#00E5FF]"
+                  placeholder="Ví dụ: Giảm mỡ giữ cơ xuống 68kg hoặc tăng tổng SBD lên 450kg..."
+                  className="sys-input rounded-lg px-3 py-2 text-sm"
                 />
               </div>
 
@@ -544,45 +647,45 @@ export default function AwakeningPage() {
                 <button
                   type="button"
                   onClick={() => goToStep(2)}
-                  className="inline-flex min-h-12 items-center justify-center gap-1 rounded-lg border border-slate-700 px-4 font-hud text-xs font-semibold uppercase text-slate-300"
+                  className="inline-flex min-h-12 items-center justify-center gap-1 rounded-lg border border-[var(--sys-border)] px-4 font-hud text-sm font-semibold text-[var(--sys-text)]"
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Quay lại
                 </button>
                 <button
                   type="button"
                   onClick={() => goToStep(4)}
-                  className="sys-glow-btn flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg font-hud text-sm font-bold uppercase text-[#00E5FF]"
+                  className="sys-glow-btn flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg font-hud text-base font-bold"
                 >
-                  TIẾP TỤC <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  Tiếp tục <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
           )}
 
           {step === 4 && (
-            <div className="space-y-3.5">
-              <h2 ref={stepHeadingRef} tabIndex={-1} className="font-hud text-lg font-bold text-white outline-none">
-                BƯỚC 4: TIỀN SỬ CHẤN THƯƠNG &amp; TẠO TÀI KHOẢN
+            <div className="space-y-4">
+              <h2 ref={stepHeadingRef} tabIndex={-1} className="font-hud text-xl font-bold text-[var(--sys-text-strong)] outline-none">
+                Bước 4: Tiền sử chấn thương &amp; tạo tài khoản
               </h2>
 
               <div className="flex flex-col gap-1">
-                <label htmlFor="injuryHistory" className="flex items-center gap-1.5 text-xs font-medium text-slate-300">
-                  <ShieldAlert className="h-3.5 w-3.5 text-[#F59E0B]" aria-hidden="true" />
-                  Tiền sử chấn thương / lưu ý khớp
+                <label htmlFor="injuryHistory" className="flex items-center gap-1.5 text-xs font-semibold text-[var(--sys-text)]">
+                  <ShieldAlert className="h-3.5 w-3.5 text-[var(--sys-amber)]" aria-hidden="true" />
+                  Tiền sử chấn thương hoặc lưu ý khớp
                 </label>
                 <textarea
                   id="injuryHistory"
                   rows={2}
                   value={injuryHistory}
                   onChange={(e) => setInjuryHistory(e.target.value)}
-                  placeholder="Ví dụ: Đau nhẹ lưng dưới L4-L5, đau vai trái khi đẩy nặng (để trống nếu không có)"
-                  className="rounded-lg border border-slate-700 bg-[#04070F]/80 px-3 py-2 text-sm text-white focus:border-[#00E5FF]"
+                  placeholder="Ví dụ: Đau nhẹ lưng dưới L4-L5, hạn chế vai trái (để trống nếu không có)"
+                  className="sys-input rounded-lg px-3 py-2 text-sm"
                 />
               </div>
 
               <div className="flex flex-col gap-1">
-                <label htmlFor="awakeningEmail" className="text-xs font-medium text-slate-300">
-                  Email đăng nhập <span className="text-[#EF4444]">*</span>
+                <label htmlFor="awakeningEmail" className="text-xs font-semibold text-[var(--sys-text)]">
+                  Email đăng nhập <span className="text-[var(--sys-red)]">*</span>
                 </label>
                 <input
                   id="awakeningEmail"
@@ -596,13 +699,13 @@ export default function AwakeningPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="email@cuaban.com"
-                  className="rounded-lg border border-slate-700 bg-[#04070F]/80 px-3 py-2.5 text-white focus:border-[#00E5FF]"
+                  className="sys-input rounded-lg px-3 py-2.5"
                 />
               </div>
 
               <div className="flex flex-col gap-1">
-                <label htmlFor="awakeningPassword" className="text-xs font-medium text-slate-300">
-                  Mật khẩu (tối thiểu 8 ký tự) <span className="text-[#EF4444]">*</span>
+                <label htmlFor="awakeningPassword" className="text-xs font-semibold text-[var(--sys-text)]">
+                  Mật khẩu (tối thiểu 8 ký tự) <span className="text-[var(--sys-red)]">*</span>
                 </label>
                 <div className="relative">
                   <input
@@ -615,14 +718,14 @@ export default function AwakeningPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full rounded-lg border border-slate-700 bg-[#04070F]/80 py-2.5 pr-12 pl-3.5 text-white focus:border-[#00E5FF]"
+                    className="sys-input w-full rounded-lg py-2.5 pr-12 pl-3.5"
                   />
                   <button
                     type="button"
                     aria-pressed={showPassword}
                     aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                     onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute inset-y-0 right-1 my-auto inline-flex h-10 w-10 items-center justify-center rounded-md text-slate-400 hover:text-[#00E5FF]"
+                    className="sys-compact-btn absolute inset-y-0 right-1 my-auto inline-flex h-10 w-10 items-center justify-center rounded-md text-[var(--sys-text-muted)] hover:text-[var(--sys-accent)]"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -637,17 +740,17 @@ export default function AwakeningPage() {
                 <button
                   type="button"
                   onClick={() => goToStep(3)}
-                  className="inline-flex min-h-12 items-center justify-center gap-1 rounded-lg border border-slate-700 px-4 font-hud text-xs font-semibold uppercase text-slate-300"
+                  className="inline-flex min-h-12 items-center justify-center gap-1 rounded-lg border border-[var(--sys-border)] px-4 font-hud text-sm font-semibold text-[var(--sys-text)]"
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Quay lại
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="sys-glow-btn flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg font-hud text-sm font-bold uppercase text-[#00E5FF] disabled:opacity-60"
+                  className="sys-glow-btn flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg font-hud text-base font-bold disabled:opacity-60"
                 >
                   <Flame className="h-4 w-4" aria-hidden="true" />
-                  {loading ? 'ĐANG KHỞI TẠO...' : 'HOÀN TẤT THỨC TỈNH'}
+                  {loading ? 'Đang khởi tạo...' : 'Hoàn tất thiết lập & Gửi Coach'}
                 </button>
               </div>
             </div>

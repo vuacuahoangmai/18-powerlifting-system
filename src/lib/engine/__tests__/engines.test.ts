@@ -3,8 +3,12 @@ import assert from 'node:assert/strict';
 import { buildMacroSkeleton } from '../macro-skeleton.ts';
 import { calculateHealthScore, getVitStatus } from '../health-rubric.ts';
 import {
+  WEEKLY_EXP_POOL,
+  applyDisciplineMultiplier,
   calculateLevelFromXp,
+  calculateWeeklyProgressionPct,
   evaluatePenaltyRisk,
+  getCheckinDeadlineVn,
   getLevelProgress,
   getRankFromLevel,
 } from '../gamification-engine.ts';
@@ -46,7 +50,7 @@ test('Overall Health rubric formula rounds to 1 decimal place', () => {
   assert.equal(getVitStatus(48).code, 'FATIGUE_ALERT');
 });
 
-test('Gamification level, rank curve, and penalty evaluation', () => {
+test('Gamification level, rank curve, penalty evaluation, and Weekly EXP pool', () => {
   assert.equal(calculateLevelFromXp(0), 1);
   assert.equal(getRankFromLevel(1), 'E');
   assert.equal(getRankFromLevel(5), 'D');
@@ -54,6 +58,42 @@ test('Gamification level, rank curve, and penalty evaluation', () => {
   assert.equal(getRankFromLevel(16), 'B');
   assert.equal(getRankFromLevel(23), 'A');
   assert.equal(getRankFromLevel(31), 'S');
+
+  assert.equal(
+    WEEKLY_EXP_POOL.trainingMax +
+      WEEKLY_EXP_POOL.dailyQuestMax +
+      WEEKLY_EXP_POOL.systemQuestMax +
+      WEEKLY_EXP_POOL.checkinOnTime,
+    WEEKLY_EXP_POOL.total
+  );
+  assert.equal(applyDisciplineMultiplier(100, 85), 85);
+  assert.equal(applyDisciplineMultiplier(150, 80), 120);
+
+  const onTimeCheck = getCheckinDeadlineVn(
+    '2026-12-28',
+    1,
+    new Date('2027-01-03T16:59:58Z') // 23:59:58 GMT+7 Sunday 2027-01-03
+  );
+  assert.equal(onTimeCheck.sundayDate, '2027-01-03');
+  assert.equal(onTimeCheck.isOverdue, false);
+
+  const lateCheck = getCheckinDeadlineVn(
+    '2026-12-28',
+    1,
+    new Date('2027-01-03T17:00:05Z') // 00:00:05 GMT+7 Monday 2027-01-04
+  );
+  assert.equal(lateCheck.isOverdue, true);
+
+  const wkProg = calculateWeeklyProgressionPct({
+    completedSetsThisWeek: 16,
+    targetSetsThisWeek: 16,
+    previousWeekAvgWeight: 100,
+    currentWeekAvgWeight: 102.5,
+    previousWeekVolume: 5000,
+    currentWeekVolume: 5200,
+    prCountThisWeek: 0,
+  });
+  assert.equal(wkProg.pct, 100);
 
   const prog = getLevelProgress(200);
   assert.equal(prog.level >= 2, true);

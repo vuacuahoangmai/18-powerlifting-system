@@ -24,8 +24,8 @@ export function PendingAwakeningQueue({
 
   if (submissions.length === 0) {
     return (
-      <p className="py-4 text-sm text-slate-400">
-        Không có hồ sơ Thức Tỉnh nào đang chờ duyệt.
+      <p className="py-4 text-sm text-[var(--sys-text-muted)]">
+        Không có hồ sơ thiết lập lộ trình nào đang chờ duyệt.
       </p>
     );
   }
@@ -43,7 +43,7 @@ export function PendingAwakeningQueue({
 
       pushToast({
         title: '[THÔNG BÁO HỆ THỐNG]',
-        message: `Đã duyệt ${sub.full_name} (${chosenClass}) & sinh khung 16 tuần.`,
+        message: `Đã duyệt ${sub.full_name} (${chosenClass}) & khởi tạo lộ trình 16 tuần.`,
         tone: 'quest',
       });
       router.refresh();
@@ -91,42 +91,44 @@ export function PendingAwakeningQueue({
         return (
           <div
             key={sub.id}
-            className="rounded-xl border border-[#F59E0B]/40 bg-[#04070F]/75 p-4"
+            className="rounded-xl border border-[var(--sys-amber)]/45 bg-[var(--sys-surface-muted)] p-4"
           >
             <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-hud text-base font-bold text-white">
+                  <h3 className="font-hud text-lg font-bold text-[var(--sys-text-strong)]">
                     {sub.full_name}
-                    {sub.hunter_alias ? ` ("${sub.hunter_alias}")` : ''}
                   </h3>
-                  <span className="rounded bg-[#F59E0B]/20 px-2 py-0.5 font-hud text-[11px] font-bold text-[#F59E0B]">
-                    PENDING AWAKENING
+                  <span className="rounded bg-amber-500/20 px-2 py-0.5 font-hud text-xs font-bold text-[var(--sys-amber)]">
+                    Chờ duyệt
                   </span>
                 </div>
-                <p className="text-xs text-slate-300">
+                <p className="text-xs text-[var(--sys-text)]">
                   Email: {sub.email} • Zalo: {sub.phone_zalo || 'Chưa nhập'} •{' '}
-                  <span className="tabular-nums">
+                  <span className="tabular-nums font-medium">
                     BW {sub.bodyweight_kg}kg • {sub.training_days_per_week} buổi/tuần
                   </span>
                 </p>
-                <p className="tabular-nums text-xs text-slate-400">
+                <p className="tabular-nums text-xs text-[var(--sys-text-muted)]">
                   1RM ước tính: Squat {sub.squat_1rm_kg ?? '--'}kg / Bench{' '}
                   {sub.bench_1rm_kg ?? '--'}kg / Deadlift {sub.deadlift_1rm_kg ?? '--'}kg • Trình độ:{' '}
                   {sub.experience_level}
+                  {sub.focus_measurement_cm !== null &&
+                    ` • ${sub.focus_measurement_label ?? 'Vòng trọng tâm'}: ${sub.focus_measurement_cm}cm`}
+                  {sub.fitness_test_pr && ` • Test thể lực: ${sub.fitness_test_pr}`}
                 </p>
                 {sub.goals_note && (
-                  <p className="text-xs text-blue-300">Mục tiêu: {sub.goals_note}</p>
+                  <p className="text-xs text-[var(--sys-accent)]">Mục tiêu: {sub.goals_note}</p>
                 )}
                 {sub.injury_history && (
-                  <p className="text-xs text-red-300">Chấn thương: {sub.injury_history}</p>
+                  <p className="text-xs text-[var(--sys-red)]">Chấn thương: {sub.injury_history}</p>
                 )}
               </div>
 
               {isHeadCoach ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <label className="sr-only" htmlFor={`class-${sub.id}`}>
-                    Chọn Class cho {sub.full_name}
+                    Chọn gói tập cho {sub.full_name}
                   </label>
                   <select
                     id={`class-${sub.id}`}
@@ -137,7 +139,7 @@ export function PendingAwakeningQueue({
                         [sub.id]: e.target.value as ClassType,
                       }))
                     }
-                    className="rounded-lg border border-slate-700 bg-[#091122] px-3 py-2 font-hud text-xs font-semibold text-white"
+                    className="sys-input rounded-lg px-3 py-2 font-hud text-xs font-bold"
                   >
                     <option value="FITNESS">FITNESS</option>
                     <option value="STRENGTH_POWER">STRENGTH_POWER</option>
@@ -148,9 +150,9 @@ export function PendingAwakeningQueue({
                     type="button"
                     disabled={busy}
                     onClick={() => handleApprove(sub)}
-                    className="sys-glow-btn inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3.5 py-2 font-hud text-xs font-bold uppercase text-[#00E5FF] disabled:opacity-50"
+                    className="sys-glow-btn inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3.5 py-2 font-hud text-xs font-bold disabled:opacity-50"
                   >
-                    <CheckCircle2 className="h-4 w-4 text-[#22C55E]" aria-hidden="true" />
+                    <CheckCircle2 className="h-4 w-4 text-[var(--sys-green)]" aria-hidden="true" />
                     {busy ? 'Đang tạo...' : 'Duyệt & Sinh 16W'}
                   </button>
 
@@ -158,14 +160,14 @@ export function PendingAwakeningQueue({
                     type="button"
                     disabled={busy}
                     onClick={() => handleReject(sub)}
-                    className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-red-500/40 px-3 py-2 font-hud text-xs font-semibold uppercase text-red-300 hover:bg-red-500/15 disabled:opacity-50"
+                    className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-[var(--sys-red)]/45 px-3 py-2 font-hud text-xs font-semibold text-[var(--sys-red)] hover:bg-red-500/15 disabled:opacity-50"
                   >
                     <XCircle className="h-4 w-4" aria-hidden="true" />
                     Từ chối
                   </button>
                 </div>
               ) : (
-                <span className="text-xs italic text-slate-400">
+                <span className="text-xs italic text-[var(--sys-text-muted)]">
                   Chỉ Head Coach có quyền duyệt
                 </span>
               )}

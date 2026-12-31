@@ -3,10 +3,12 @@ import { redirect } from 'next/navigation';
 import { requireAuthProfile } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import {
-  HunterBottomNav,
-  HunterTopBar,
+  HunterMobileTopBar,
+  HunterResponsiveNav,
   PendingAwakeningCard,
 } from '@/components/hunter/HunterBottomNav';
+import { ThemeSyncMount } from '@/components/system-ui/ThemeProvider';
+import type { ThemePreference } from '@/lib/types/domain';
 
 export default async function HunterLayout({
   children,
@@ -19,7 +21,10 @@ export default async function HunterLayout({
     redirect('/coach');
   }
 
-  const displayName = profile.hunter_alias?.trim() || profile.full_name || 'Hunter';
+  const displayName = profile.full_name || 'Thành viên';
+  const serverTheme = (profile.theme_preference || 'system_light') as ThemePreference;
+  const serverRpgMode = Boolean(profile.rpg_mode);
+  const streakDays = Number(profile.streak_days ?? 0);
 
   if (profile.onboarding_status !== 'approved') {
     const supabase = await createClient();
@@ -33,13 +38,19 @@ export default async function HunterLayout({
 
     return (
       <div className="min-h-dvh flex flex-col">
-        <HunterTopBar hunterName={displayName} rank={profile.current_rank} />
+        <ThemeSyncMount serverTheme={serverTheme} serverRpgMode={serverRpgMode} />
+        <HunterMobileTopBar
+          fullName={displayName}
+          rank={profile.current_rank}
+          streakDays={streakDays}
+        />
         <main className="flex-1">
           <PendingAwakeningCard
             fullName={displayName}
             classType={profile.class_type}
             status={profile.onboarding_status}
             note={latestSub?.coach_decision_note}
+            rpgMode={serverRpgMode}
           />
         </main>
       </div>
@@ -47,12 +58,24 @@ export default async function HunterLayout({
   }
 
   return (
-    <div className="min-h-dvh flex flex-col">
-      <HunterTopBar hunterName={displayName} rank={profile.current_rank} />
-      <main className="mx-auto w-full max-w-lg flex-1 px-3.5 pt-4 pb-24">
-        {children}
-      </main>
-      <HunterBottomNav />
+    <div className="min-h-dvh flex flex-col lg:flex-row">
+      <ThemeSyncMount serverTheme={serverTheme} serverRpgMode={serverRpgMode} />
+      <HunterMobileTopBar
+        fullName={displayName}
+        rank={profile.current_rank}
+        streakDays={streakDays}
+      />
+      <HunterResponsiveNav
+        fullName={displayName}
+        rank={profile.current_rank}
+        level={profile.current_level}
+        streakDays={streakDays}
+      />
+      <div className="min-w-0 flex-1">
+        <main className="mx-auto w-full max-w-7xl px-3.5 pt-4 pb-24 sm:px-6 lg:px-8 lg:py-6">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

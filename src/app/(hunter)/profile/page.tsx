@@ -12,7 +12,7 @@ export default async function HunterProfilePage() {
     .select('*')
     .eq('hunter_id', profile.id)
     .order('created_at', { ascending: false })
-    .limit(20);
+    .limit(30);
 
   return <ProfileClient profile={profile} recentXp={recentXp ?? []} />;
 }

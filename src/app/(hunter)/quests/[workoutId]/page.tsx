@@ -43,7 +43,6 @@ export default async function HunterWorkoutDetailPage({
     .eq('workout_id', workoutId)
     .order('order_index', { ascending: true });
 
-  // Fetch previous week logs by exercise_name so dimmed placeholders work smoothly
   const prevLogsByName = new Map<string, PreviousSetRef[]>();
   if (weekMeta.week_number > 1) {
     const { data: prevWeek } = await supabase
@@ -88,7 +87,6 @@ export default async function HunterWorkoutDetailPage({
       id: ex.id,
       order_index: ex.order_index,
       exercise_name: ex.exercise_name,
-      is_main_quest: ex.is_main_quest,
       metric_type: ex.metric_type as MetricType,
       target_sets: ex.target_sets,
       target_reps: ex.target_reps,
@@ -110,13 +108,13 @@ export default async function HunterWorkoutDetailPage({
   });
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <Link
         href="/quests"
-        className="inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-[#00E5FF]"
+        className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-[var(--sys-text-muted)] hover:text-[var(--sys-accent)]"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Danh sách buổi tập
+        Quay lại danh sách buổi tập
       </Link>
 
       <QuestLoggerClient

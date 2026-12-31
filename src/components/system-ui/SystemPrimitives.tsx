@@ -2,6 +2,9 @@ import React from 'react';
 import { AlertTriangle, ShieldCheck } from 'lucide-react';
 import { RANK_META } from '@/lib/engine/gamification-engine';
 import type { ClassType, RankCode } from '@/lib/types/domain';
+import { HelpToggletip } from './HelpToggletip';
+
+export { HelpToggletip };
 
 export function SystemPanel({
   children,
@@ -17,19 +20,18 @@ export function SystemPanel({
   return (
     <section
       id={id}
-      className={`${danger ? 'sys-panel-danger' : 'sys-panel'} relative rounded-xl p-4 ${className}`}
+      className={`${danger ? 'sys-panel-danger' : 'sys-panel'} relative rounded-xl p-4 sm:p-5 ${className}`}
     >
-      {/* Subtle HUD corner ticks */}
       <span
         aria-hidden="true"
         className={`pointer-events-none absolute top-0 left-0 h-2.5 w-2.5 rounded-tl-xl border-t-2 border-l-2 ${
-          danger ? 'border-[#EF4444]' : 'border-[#00E5FF]'
+          danger ? 'border-[var(--sys-red)]' : 'border-[var(--sys-accent)]'
         }`}
       />
       <span
         aria-hidden="true"
         className={`pointer-events-none absolute right-0 bottom-0 h-2.5 w-2.5 rounded-br-xl border-r-2 border-b-2 ${
-          danger ? 'border-[#EF4444]' : 'border-[#00E5FF]'
+          danger ? 'border-[var(--sys-red)]' : 'border-[var(--sys-accent-2)]'
         }`}
       />
       {children}
@@ -37,19 +39,26 @@ export function SystemPanel({
   );
 }
 
-export function RankBadge({ rank }: { rank: RankCode }) {
+export function RankBadge({
+  rank,
+  rpgMode = false,
+}: {
+  rank: RankCode;
+  rpgMode?: boolean;
+}) {
   const meta = RANK_META[rank] ?? RANK_META.E;
   return (
     <div
-      className="inline-flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg border font-hud"
+      className="inline-flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg border bg-[var(--sys-surface-muted)] font-hud"
       style={{
         borderColor: meta.color,
-        backgroundColor: 'rgba(4, 7, 15, 0.85)',
-        boxShadow: `0 0 18px ${meta.glow}`,
+        boxShadow: `0 0 16px ${meta.glow}`,
       }}
     >
-      <span className="text-[10px] leading-none tracking-widest text-slate-400">RANK</span>
-      <span className="text-xl leading-tight font-bold" style={{ color: meta.color }}>
+      <span className="text-[10px] leading-none font-semibold text-[var(--sys-text-muted)]">
+        {rpgMode ? 'RANK' : 'KỶ LUẬT'}
+      </span>
+      <span className="text-2xl leading-none font-extrabold" style={{ color: meta.color }}>
         {rank}
       </span>
     </div>
@@ -58,43 +67,42 @@ export function RankBadge({ rank }: { rank: RankCode }) {
 
 export function ClassBadge({ classType }: { classType: ClassType | string | null }) {
   if (!classType) return null;
+  const labels: Record<string, string> = {
+    FITNESS: 'Fitness',
+    STRENGTH_POWER: 'Strength & Power',
+    HYBRID: 'Hybrid',
+  };
   const styles: Record<string, string> = {
-    FITNESS: 'border-[#00E5FF]/50 bg-[#00E5FF]/10 text-[#00E5FF]',
-    STRENGTH_POWER: 'border-[#3B82F6]/60 bg-[#3B82F6]/15 text-blue-300',
-    HYBRID: 'border-[#22C55E]/50 bg-[#22C55E]/15 text-emerald-300',
+    FITNESS: 'border-[var(--sys-accent)]/45 bg-[var(--sys-accent-soft)] text-[var(--sys-accent)]',
+    STRENGTH_POWER:
+      'border-[var(--sys-accent-2)]/45 bg-[var(--sys-accent2-soft)] text-[var(--sys-accent-2)]',
+    HYBRID: 'border-[var(--sys-green)]/45 bg-emerald-500/10 text-[var(--sys-green)]',
   };
   return (
     <span
-      className={`inline-flex items-center rounded border px-2 py-0.5 font-hud text-[11px] font-semibold tracking-wider uppercase ${
-        styles[classType] ?? 'border-slate-600 bg-slate-800 text-slate-300'
+      className={`inline-flex items-center rounded-md border px-2 py-0.5 font-hud text-xs font-bold tracking-wide ${
+        styles[classType] ?? 'border-[var(--sys-border)] bg-[var(--sys-surface-muted)] text-[var(--sys-text-muted)]'
       }`}
     >
-      {classType}
+      {labels[classType] ?? classType}
     </span>
   );
 }
 
-export function PenaltyZoneBanner({
-  reason,
-}: {
-  reason: string | null;
-}) {
+export function PenaltyZoneBanner({ reason }: { reason: string | null }) {
   return (
-    <div
-      role="alert"
-      className="sys-panel-danger rounded-xl p-3.5 text-red-100"
-    >
+    <div role="alert" className="sys-panel-danger rounded-xl p-4 text-[var(--sys-danger-text)]">
       <div className="flex items-start gap-3">
-        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#EF4444]" aria-hidden="true" />
+        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--sys-red)]" aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <p className="font-hud text-xs font-bold tracking-wider uppercase text-[#EF4444]">
+          <p className="font-hud text-sm font-bold text-[var(--sys-red)]">
             [CẢNH BÁO: KHU VỰC PHẠT]
           </p>
-          <p className="mt-1 text-sm text-red-100">
-            {reason || 'Bạn đã vi phạm kỷ luật tuần. Chuỗi Streak đang tạm khóa.'}
+          <p className="mt-1 text-sm leading-relaxed">
+            {reason || 'Bạn đã vi phạm kỷ luật tuần. Hệ số EXP bị giảm và chuỗi ngày tạm khóa.'}
           </p>
-          <p className="mt-1.5 text-xs text-red-200/80">
-            Nhiệm vụ khôi phục: Nộp Check-in Overall Health tuần này hoặc nhắn xác nhận lại với Coach trên Zalo.
+          <p className="mt-1.5 text-xs opacity-85">
+            Khôi phục: Hoàn thành Check-in tuần hiện tại hoặc xác nhận lại với Coach trên Zalo.
           </p>
         </div>
       </div>
@@ -105,20 +113,23 @@ export function PenaltyZoneBanner({
 export function SystemHeaderTag({
   label,
   rightText,
+  helpText,
 }: {
   label: string;
   rightText?: string;
+  helpText?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-2 border-b border-[#00E5FF]/15 pb-2">
+    <div className="flex items-center justify-between gap-2 border-b border-[var(--sys-border)] pb-2.5">
       <div className="flex items-center gap-2">
-        <ShieldCheck className="h-4 w-4 text-[#00E5FF]" aria-hidden="true" />
-        <span className="font-hud text-xs font-bold tracking-widest uppercase text-[#00E5FF]">
+        <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--sys-accent)]" aria-hidden="true" />
+        <span className="font-hud text-base font-bold text-[var(--sys-text-strong)]">
           {label}
         </span>
+        {helpText && <HelpToggletip label={label} content={helpText} />}
       </div>
       {rightText && (
-        <span className="tabular-nums font-hud text-xs tracking-wider text-slate-400">
+        <span className="tabular-nums font-hud text-sm font-semibold text-[var(--sys-text-muted)]">
           {rightText}
         </span>
       )}

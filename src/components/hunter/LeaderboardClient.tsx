@@ -2,10 +2,16 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Award, CheckCircle2, Flame, Lock, Trophy } from 'lucide-react';
+import { Award, CalendarClock, CheckCircle2, Flame, Lock, Trophy } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useSystemToast } from '@/components/system-ui/SystemToastProvider';
-import { ClassBadge, SystemHeaderTag, SystemPanel } from '@/components/system-ui/SystemPrimitives';
+import { useTheme } from '@/components/system-ui/ThemeProvider';
+import { getSystemTerms } from '@/lib/copy/system-copy';
+import {
+  ClassBadge,
+  SystemHeaderTag,
+  SystemPanel,
+} from '@/components/system-ui/SystemPrimitives';
 import type { LeaderboardRow } from '@/lib/types/domain';
 import type { Database } from '@/lib/types/supabase';
 
@@ -28,6 +34,8 @@ export function LeaderboardClient({
 }) {
   const router = useRouter();
   const { pushToast } = useSystemToast();
+  const { rpgMode } = useTheme();
+  const terms = getSystemTerms(rpgMode);
   const [equipping, setEquipping] = useState<string | null>(null);
 
   const unlockedSet = new Set(unlockedTitleIds);
@@ -48,14 +56,14 @@ export function LeaderboardClient({
 
       if (error) throw error;
       pushToast({
-        title: '[THÔNG BÁO HỆ THỐNG]',
-        message: `Đã trang bị danh hiệu "${titleName}".`,
+        title: '[ĐÃ CẬP NHẬT DANH HIỆU]',
+        message: `Đang hiển thị "${titleName}" trên hồ sơ của bạn.`,
         tone: 'quest',
       });
       router.refresh();
     } catch (err: unknown) {
       pushToast({
-        title: '[CẢNH BÁO]',
+        title: '[LƯU Ý]',
         message: err instanceof Error ? err.message : 'Không thể đổi danh hiệu',
         tone: 'warning',
       });
@@ -65,154 +73,171 @@ export function LeaderboardClient({
   }
 
   return (
-    <div className="space-y-4">
-      <SystemPanel>
-        <SystemHeaderTag
-          label={`BẢNG XẾP HẠNG HỘI THỢ SĂN • ${monthLabel}`}
-          rightText={`${rows.length} Hunters`}
-        />
-        <p className="mt-2 text-xs text-slate-400">
-          Trạng thái hiển thị của bạn:{' '}
-          <strong className={isPublic ? 'text-[#22C55E]' : 'text-[#F59E0B]'}>
-            {isPublic ? 'Công khai tên/Alias' : 'Ẩn danh (Hunter #XXXX)'}
-          </strong>{' '}
-          — chỉnh trong mục Hồ sơ.
-        </p>
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      {/* Ranking Column */}
+      <div className="lg:col-span-7">
+        <SystemPanel>
+          <SystemHeaderTag
+            label={`Bảng xếp hạng Tháng ${monthLabel}`}
+            rightText={`${rows.length} ${terms.memberNoun.toLowerCase()}`}
+            helpText="Xếp hạng theo tổng điểm EXP bạn tích lũy trong tháng này (Quỹ 1.000 EXP gốc/tuần × Hệ số Kỷ luật). Mùa giải tự động bắt đầu lại vào ngày 1 hàng tháng (GMT+7)."
+          />
 
-        {rows.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-400">
-            Chưa có Hunter nào trên bảng xếp hạng tháng này.
-          </p>
-        ) : (
-          <ol className="mt-3 space-y-2">
-            {rows.map((r) => {
-              const rankPos = Number(r.rank_position);
-              const isTop3 = rankPos <= 3;
-              return (
-                <li
-                  key={`${rankPos}-${r.display_name}`}
-                  className={`flex items-center justify-between gap-2 rounded-xl border p-3 ${
-                    r.is_self
-                      ? 'border-[#00E5FF] bg-[#00E5FF]/12 shadow-[0_0_18px_rgba(0,229,255,0.16)]'
-                      : isTop3
-                        ? 'border-[#F59E0B]/40 bg-[#04070F]/80'
-                        : 'border-slate-800 bg-[#04070F]/65'
-                  }`}
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      className={`tabular-nums inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg font-hud text-sm font-bold ${
-                        rankPos === 1
-                          ? 'bg-[#F59E0B]/25 text-[#F59E0B]'
-                          : rankPos === 2
-                            ? 'bg-[#00E5FF]/20 text-[#00E5FF]'
-                            : rankPos === 3
-                              ? 'bg-[#3B82F6]/20 text-blue-300'
-                              : 'bg-slate-800 text-slate-300'
-                      }`}
-                    >
-                      #{rankPos}
-                    </span>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--sys-border)] bg-[var(--sys-surface-muted)] px-3 py-2 text-xs">
+            <span className="text-[var(--sys-text-muted)]">
+              Hiển thị của bạn:{' '}
+              <strong className={isPublic ? 'text-[var(--sys-green)]' : 'text-[var(--sys-amber)]'}>
+                {isPublic ? 'Công khai tên thật' : `Ẩn danh (${terms.memberAnonPrefix}XXXX)`}
+              </strong>
+            </span>
+            <span className="inline-flex items-center gap-1 font-semibold text-[var(--sys-accent)]">
+              <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+              Reset ngày 1 hàng tháng
+            </span>
+          </div>
 
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="truncate font-hud text-sm font-bold text-white">
-                          {r.display_name}
-                        </span>
-                        {r.is_self && (
-                          <span className="rounded bg-[#00E5FF]/20 px-1.5 py-0.5 font-hud text-[10px] font-bold text-[#00E5FF]">
-                            BẠN
-                          </span>
-                        )}
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                        <ClassBadge classType={r.class_type} />
-                        <span className="tabular-nums text-[11px] text-slate-400">
-                          Rank {r.current_rank} • Lv.{r.current_level}
-                        </span>
-                        <span className="inline-flex items-center gap-0.5 text-[11px] text-slate-400">
-                          <Flame className="h-3 w-3 text-[#F59E0B]" />
-                          {r.streak_weeks}W
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="tabular-nums shrink-0 text-right">
-                    <div className="font-hud text-base font-bold text-[#00E5FF]">
-                      {r.month_xp} XP
-                    </div>
-                    <div className="text-[10px] text-slate-400">Tháng này</div>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </SystemPanel>
-
-      {/* Titles Showcase */}
-      <SystemPanel>
-        <SystemHeaderTag
-          label="DANH HIỆU HỆ THỐNG (TITLES)"
-          rightText={`${unlockedTitleIds.length}/${allTitles.length} đã mở`}
-        />
-        <div className="mt-3 space-y-2.5">
-          {allTitles.map((t) => {
-            const unlocked = unlockedSet.has(t.id);
-            const equipped = activeTitle === t.name;
-            return (
-              <div
-                key={t.id}
-                className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${
-                  unlocked
-                    ? 'border-[#00E5FF]/35 bg-[#04070F]/80'
-                    : 'border-slate-800/80 bg-[#04070F]/40 opacity-65'
-                }`}
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    {unlocked ? (
-                      <Trophy
-                        className="h-4 w-4 shrink-0"
-                        style={{ color: t.badge_color }}
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Lock className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
-                    )}
-                    <h2 className="font-hud text-sm font-bold text-white">{t.name}</h2>
-                  </div>
-                  <p className="mt-1 text-xs text-slate-400">{t.description}</p>
-                </div>
-
-                {unlocked && (
-                  <button
-                    type="button"
-                    disabled={equipped || equipping === t.name}
-                    onClick={() => handleEquipTitle(t.name)}
-                    className={`min-h-10 shrink-0 rounded-lg border px-3 font-hud text-[11px] font-bold uppercase ${
-                      equipped
-                        ? 'border-[#22C55E] bg-[#22C55E]/15 text-[#22C55E]'
-                        : 'border-[#00E5FF]/50 bg-[#00E5FF]/10 text-[#00E5FF]'
+          {rows.length === 0 ? (
+            <p className="py-8 text-center text-sm text-[var(--sys-text-muted)]">
+              Chưa có thành viên nào phát sinh EXP trong tháng {monthLabel}.
+            </p>
+          ) : (
+            <ol className="mt-3 space-y-2">
+              {rows.map((r) => {
+                const rankPos = Number(r.rank_position);
+                const isTop3 = rankPos <= 3;
+                return (
+                  <li
+                    key={`${rankPos}-${r.display_name}`}
+                    className={`flex items-center justify-between gap-2 rounded-xl border p-3 ${
+                      r.is_self
+                        ? 'border-[var(--sys-accent)] bg-[var(--sys-accent-soft)]'
+                        : isTop3
+                          ? 'border-[var(--sys-amber)]/45 bg-[var(--sys-surface-muted)]'
+                          : 'border-[var(--sys-border)] bg-[var(--sys-surface-muted)]/75'
                     }`}
                   >
-                    {equipped ? (
-                      <span className="inline-flex items-center gap-1">
-                        <CheckCircle2 className="h-3.5 w-3.5" /> Đang dùng
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={`tabular-nums inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg font-hud text-sm font-extrabold ${
+                          rankPos === 1
+                            ? 'bg-amber-500/20 text-[var(--sys-amber)]'
+                            : rankPos === 2
+                              ? 'bg-[var(--sys-accent-soft)] text-[var(--sys-accent)]'
+                              : rankPos === 3
+                                ? 'bg-[var(--sys-accent2-soft)] text-[var(--sys-accent-2)]'
+                                : 'bg-[var(--sys-surface)] text-[var(--sys-text-muted)]'
+                        }`}
+                      >
+                        #{rankPos}
                       </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1">
-                        <Award className="h-3.5 w-3.5" /> Trang bị
-                      </span>
-                    )}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </SystemPanel>
+
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="truncate font-hud text-base font-bold text-[var(--sys-text-strong)]">
+                            {r.display_name}
+                          </span>
+                          {r.is_self && (
+                            <span className="rounded bg-[var(--sys-accent)] px-1.5 py-0.5 font-hud text-[10px] font-extrabold text-white">
+                              BẠN
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                          <ClassBadge classType={r.class_type} />
+                          <span className="tabular-nums text-xs text-[var(--sys-text-muted)]">
+                            {rpgMode
+                              ? `Rank ${r.current_rank} • Lv.${r.current_level}`
+                              : `Kỷ luật ${r.current_rank} • Cấp ${r.current_level}`}
+                          </span>
+                          <span className="inline-flex items-center gap-0.5 text-xs font-medium text-[var(--sys-accent-2)]">
+                            <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                            {r.streak_weeks} ngày
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="tabular-nums shrink-0 text-right">
+                      <div className="font-hud text-lg font-extrabold text-[var(--sys-accent)]">
+                        {r.month_xp.toLocaleString('vi-VN')} EXP
+                      </div>
+                      <div className="text-[11px] text-[var(--sys-text-muted)]">Tháng {monthLabel}</div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </SystemPanel>
+      </div>
+
+      {/* Achievements / Titles Column */}
+      <div className="lg:col-span-5">
+        <SystemPanel>
+          <SystemHeaderTag
+            label={rpgMode ? 'Danh hiệu Hệ Thống' : 'Cột mốc & Thành tựu'}
+            rightText={`${unlockedTitleIds.length}/${allTitles.length} đã đạt`}
+            helpText="Duy trì thói quen tập luyện và check-in đều đặn để mở khóa các cột mốc thành tích cá nhân."
+          />
+          <div className="mt-3 space-y-2.5">
+            {allTitles.map((t) => {
+              const unlocked = unlockedSet.has(t.id);
+              const equipped = activeTitle === t.name;
+              return (
+                <div
+                  key={t.id}
+                  className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${
+                    unlocked
+                      ? 'border-[var(--sys-border-strong)] bg-[var(--sys-surface-muted)]'
+                      : 'border-[var(--sys-border)] bg-[var(--sys-surface-muted)]/45 opacity-65'
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      {unlocked ? (
+                        <Trophy
+                          className="h-4 w-4 shrink-0"
+                          style={{ color: t.badge_color }}
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Lock className="h-4 w-4 shrink-0 text-[var(--sys-text-muted)]" aria-hidden="true" />
+                      )}
+                      <h2 className="font-hud text-base font-bold text-[var(--sys-text-strong)]">
+                        {t.name}
+                      </h2>
+                    </div>
+                    <p className="mt-0.5 text-xs text-[var(--sys-text-muted)]">{t.description}</p>
+                  </div>
+
+                  {unlocked && (
+                    <button
+                      type="button"
+                      disabled={equipped || equipping === t.name}
+                      onClick={() => handleEquipTitle(t.name)}
+                      className={`min-h-10 shrink-0 rounded-lg border px-3 font-hud text-xs font-bold ${
+                        equipped
+                          ? 'border-[var(--sys-green)] bg-emerald-500/15 text-[var(--sys-green)]'
+                          : 'border-[var(--sys-border-strong)] bg-[var(--sys-accent-soft)] text-[var(--sys-accent)]'
+                      }`}
+                    >
+                      {equipped ? (
+                        <span className="inline-flex items-center gap-1">
+                          <CheckCircle2 className="h-3.5 w-3.5" /> Đang chọn
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1">
+                          <Award className="h-3.5 w-3.5" /> Hiển thị
+                        </span>
+                      )}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </SystemPanel>
+      </div>
     </div>
   );
 }

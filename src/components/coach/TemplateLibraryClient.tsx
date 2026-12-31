@@ -352,10 +352,10 @@ export function TemplateLibraryClient({
                             )
                           )
                         }
-                        className="rounded border border-slate-700 bg-[#04070F] px-2 py-1 text-xs text-white md:col-span-2"
+                        className="sys-input rounded px-2 py-1 text-xs md:col-span-2"
                       >
-                        <option value="main">Main Quest</option>
-                        <option value="side">Side Quest</option>
+                        <option value="main">Bài chính</option>
+                        <option value="side">Bài bổ trợ</option>
                       </select>
                       <select
                         value={ex.metric_type}

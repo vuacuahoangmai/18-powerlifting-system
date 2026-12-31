@@ -12,6 +12,7 @@ import {
   Rocket,
   Save,
   ShieldAlert,
+  Sliders,
   Sparkles,
   Trash2,
   Wand2,
@@ -29,6 +30,7 @@ import type {
   ClassType,
   MetricType,
   RankCode,
+  TelemetryPoint,
   WeekSystemSuggestion,
 } from '@/lib/types/domain';
 import type { Database } from '@/lib/types/supabase';
@@ -116,6 +118,18 @@ export function HunterWorkspaceClient({
   const [zaloReminded, setZaloReminded] = useState(true);
   const [signedPhotoUrls, setSignedPhotoUrls] = useState<Record<string, string>>({});
 
+  // V1.1 Coach-editable hunter metrics
+  const [discRateInput, setDiscRateInput] = useState(
+    String(Math.round(Number(hunter.discipline_rate ?? 100)))
+  );
+  const [focusLabelInput, setFocusLabelInput] = useState(
+    hunter.focus_measurement_label || 'Vòng eo'
+  );
+  const [focusCmInput, setFocusCmInput] = useState(
+    hunter.focus_measurement_cm !== null ? String(hunter.focus_measurement_cm) : ''
+  );
+  const [fitTestPrInput, setFitTestPrInput] = useState(hunter.fitness_test_pr ?? '');
+
   function selectWeek(wk: WorkspaceWeek) {
     setSelectedWeekNum(wk.week_number);
     setDays(wk.workouts ?? []);
@@ -142,14 +156,35 @@ export function HunterWorkspaceClient({
       .catch(() => {});
   }, [photos]);
 
-  const trendData = checkins
-    .slice()
-    .reverse()
-    .map((c) => ({
-      week: `W${c.week_number}`,
-      vit: Number(c.overall_health_score),
-      bw: Number(c.bodyweight_kg),
-    }));
+  const trendData: TelemetryPoint[] = useMemo(() => {
+    const checkinByWeek = new Map(checkins.map((c) => [c.week_number, c]));
+    return weeks
+      .filter(
+        (w) =>
+          w.status === 'published' ||
+          w.status === 'completed' ||
+          checkinByWeek.has(w.week_number)
+      )
+      .map((w) => {
+        const ck = checkinByWeek.get(w.week_number);
+        const totalW = w.workouts.length;
+        const doneW = w.workouts.filter((d) => d.is_completed).length;
+        return {
+          week: `T${w.week_number}`,
+          weekNumber: w.week_number,
+          progression: totalW > 0 ? Math.round((doneW / totalW) * 100) : null,
+          discipline: ck
+            ? ck.is_late
+              ? 85
+              : 100
+            : w.week_number === selectedWeekNum
+              ? Math.round(Number(hunter.discipline_rate ?? 100))
+              : null,
+          bodyweight: ck ? Number(ck.bodyweight_kg) : null,
+          vit: ck ? Number(ck.overall_health_score) : null,
+        };
+      });
+  }, [checkins, weeks, selectedWeekNum, hunter.discipline_rate]);
 
   async function handleGenerateWeek() {
     if (!cycle || !selectedWeek) return;
@@ -213,7 +248,7 @@ export function HunterWorkspaceClient({
       pushToast({
         title: publish ? '[NHIỆM VỤ ĐÃ XUẤT BẢN]' : '[THÔNG BÁO HỆ THỐNG]',
         message: publish
-          ? `Tuần ${selectedWeek.week_number} đã Publish tới Hunter!`
+          ? `Tuần ${selectedWeek.week_number} đã Publish tới học viên!`
           : `Đã lưu bản nháp Tuần ${selectedWeek.week_number}.`,
         tone: 'quest',
       });
@@ -244,7 +279,7 @@ export function HunterWorkspaceClient({
       if (error) throw error;
       pushToast({
         title: '[THÔNG BÁO HỆ THỐNG]',
-        message: enable ? 'Đã kích hoạt Khu Vực Phạt.' : 'Đã gỡ Khu Vực Phạt cho Hunter.',
+        message: enable ? 'Đã kích hoạt Khu Vực Phạt.' : 'Đã gỡ Khu Vực Phạt cho học viên.',
         tone: enable ? 'warning' : 'quest',
       });
       router.refresh();
@@ -252,6 +287,40 @@ export function HunterWorkspaceClient({
       pushToast({
         title: '[CẢNH BÁO]',
         message: err instanceof Error ? err.message : 'Không thể đổi trạng thái phạt',
+        tone: 'warning',
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleUpdateMetrics(e: React.FormEvent) {
+    e.preventDefault();
+    if (!isHeadCoach) return;
+    setBusyAction('metrics');
+    try {
+      const supabase = createClient();
+      const parsedDisc = Math.max(0, Math.min(100, Number(discRateInput)));
+      const parsedFocus = focusCmInput.trim() ? Number(focusCmInput) : null;
+      const { error } = await supabase.rpc('coach_update_hunter_metrics', {
+        p_hunter_id: hunter.id,
+        p_discipline_rate: Number.isNaN(parsedDisc) ? undefined : parsedDisc,
+        p_focus_measurement_cm:
+          parsedFocus !== null && !Number.isNaN(parsedFocus) ? parsedFocus : undefined,
+        p_focus_measurement_label: focusLabelInput.trim() || undefined,
+        p_fitness_test_pr: fitTestPrInput.trim() || undefined,
+      });
+      if (error) throw error;
+      pushToast({
+        title: '[ĐÃ CẬP NHẬT CHỈ SỐ]',
+        message: `Đã lưu hệ số kỷ luật & chỉ số chuyên biệt cho ${hunter.full_name}.`,
+        tone: 'quest',
+      });
+      router.refresh();
+    } catch (err: unknown) {
+      pushToast({
+        title: '[CẢNH BÁO]',
+        message: err instanceof Error ? err.message : 'Không thể cập nhật chỉ số',
         tone: 'warning',
       });
     } finally {
@@ -341,21 +410,23 @@ export function HunterWorkspaceClient({
             <RankBadge rank={(hunter.current_rank as RankCode) || 'E'} />
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-hud text-xl font-bold text-white">
+                <h1 className="font-hud text-2xl font-extrabold text-[var(--sys-text-strong)]">
                   {hunter.full_name}
-                  {hunter.hunter_alias ? ` ("${hunter.hunter_alias}")` : ''}
                 </h1>
                 <ClassBadge classType={classType} />
                 {hunter.is_in_penalty_zone && (
-                  <span className="rounded bg-[#EF4444]/20 px-2 py-0.5 font-hud text-xs font-bold text-[#EF4444]">
+                  <span className="rounded bg-red-500/20 px-2 py-0.5 font-hud text-xs font-bold text-[var(--sys-red)]">
                     KHU VỰC PHẠT
                   </span>
                 )}
               </div>
-              <p className="tabular-nums mt-1 text-xs text-slate-300">
-                Lv.{hunter.current_level} • {hunter.current_xp} XP • Streak {hunter.streak_weeks}W
+              <p className="tabular-nums mt-1 text-xs text-[var(--sys-text)]">
+                Lv.{hunter.current_level} • {hunter.current_xp.toLocaleString('vi-VN')} EXP • Kỷ luật{' '}
+                {Math.round(Number(hunter.discipline_rate ?? 100))}% • Chuỗi {hunter.streak_days ?? 0} ngày
                 {checkins[0]
-                  ? ` • VIT gần nhất: ${checkins[0].overall_health_score}/100 • BW: ${checkins[0].bodyweight_kg}kg`
+                  ? ` • VIT: ${checkins[0].overall_health_score}/100 • Sẵn sàng: ${
+                      checkins[0].readiness_score ?? '--'
+                    }/10 • BW: ${checkins[0].bodyweight_kg}kg`
                   : ''}
               </p>
             </div>
@@ -500,15 +571,15 @@ export function HunterWorkspaceClient({
 
               {/* Coach Note for Week */}
               <div className="mt-3">
-                <label className="text-xs font-medium text-slate-300">
-                  Ghi chú Coach cho tuần {selectedWeek.week_number} (hiển thị cho Hunter)
+                <label className="text-xs font-medium text-[var(--sys-text-muted)]">
+                  Ghi chú Coach cho tuần {selectedWeek.week_number} (hiển thị cho học viên)
                 </label>
                 <input
                   disabled={!isHeadCoach}
                   value={coachNote}
                   onChange={(e) => setCoachNote(e.target.value)}
-                  placeholder="Ví dụ: Tuần này ưu tiên pause bench 1 giây rõ ràng..."
-                  className="mt-1 w-full rounded-lg border border-slate-700 bg-[#04070F]/80 px-3 py-2 text-sm text-white disabled:opacity-70"
+                  placeholder="Ví dụ: Tuần này ưu tiên kiểm soát nhịp hạ tạ rõ ràng..."
+                  className="sys-input mt-1 w-full rounded-lg px-3 py-2 text-sm disabled:opacity-70"
                 />
               </div>
 
@@ -614,12 +685,14 @@ export function HunterWorkspaceClient({
                                         )
                                       )
                                     }
-                                    className={`rounded border border-slate-700 bg-[#091122] px-1.5 py-1 font-hud text-[11px] font-bold ${
-                                      ex.is_main_quest ? 'text-[#00E5FF]' : 'text-slate-300'
+                                    className={`rounded border border-[var(--sys-border)] bg-[var(--sys-surface)] px-1.5 py-1 font-hud text-xs font-bold ${
+                                      ex.is_main_quest
+                                        ? 'text-[var(--sys-accent)]'
+                                        : 'text-[var(--sys-text-muted)]'
                                     }`}
                                   >
-                                    <option value="main">MAIN</option>
-                                    <option value="side">SIDE</option>
+                                    <option value="main">Chính</option>
+                                    <option value="side">Bổ trợ</option>
                                   </select>
                                 </td>
                                 <td className="py-1.5 px-2">
@@ -858,35 +931,139 @@ export function HunterWorkspaceClient({
           )}
         </div>
 
-        {/* Right 4 cols: Telemetry, Photos & Zalo Follow-up */}
+        {/* Right 4 cols: Telemetry, Metrics Control, Photos & Zalo Follow-up */}
         <div className="space-y-4 xl:col-span-4">
           <SystemPanel>
-            <SystemHeaderTag label="BIỂU ĐỒ CHECK-IN (VIT & BW)" />
+            <SystemHeaderTag label="Biểu đồ Check-in & Độ sẵn sàng" />
             <div className="mt-2">
               <StatusTrendChart data={trendData} />
             </div>
             {checkins.length > 0 && (
-              <div className="mt-2 max-h-48 space-y-1.5 overflow-y-auto border-t border-slate-800 pt-2 text-xs">
+              <div className="mt-2 max-h-56 space-y-2 overflow-y-auto border-t border-[var(--sys-border)] pt-2.5 text-xs">
                 {checkins.map((c) => (
                   <div
                     key={c.id}
-                    className="rounded border border-slate-800/80 bg-[#04070F]/70 px-2.5 py-2"
+                    className="rounded-lg border border-[var(--sys-border)] bg-[var(--sys-surface-muted)] px-3 py-2.5"
                   >
-                    <div className="flex justify-between font-semibold">
-                      <span className="font-hud text-white">Tuần {c.week_number}</span>
-                      <span className="tabular-nums text-[#00E5FF]">
+                    <div className="flex flex-wrap items-center justify-between gap-1 font-semibold">
+                      <span className="font-hud text-sm text-[var(--sys-text-strong)]">
+                        Tuần {c.week_number}
+                        {c.is_late && (
+                          <span className="ml-1.5 rounded bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold text-[var(--sys-red)]">
+                            TRỄ HẠN
+                          </span>
+                        )}
+                      </span>
+                      <span className="tabular-nums text-[var(--sys-accent)]">
                         VIT {c.overall_health_score} • {c.bodyweight_kg}kg
                       </span>
                     </div>
-                    <p className="tabular-nums mt-0.5 text-[11px] text-slate-400">
-                      Ngủ {c.sleep_score} • Stress {c.stress_score} • Mệt {c.fatigue_score} • Đau{' '}
-                      {c.soreness_score}
-                    </p>
-                    {c.notes && <p className="mt-0.5 text-[11px] text-slate-300">{c.notes}</p>}
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-1">
+                      <p className="tabular-nums text-[11px] text-[var(--sys-text-muted)]">
+                        Ngủ {c.sleep_score} • Stress {c.stress_score} • Mệt {c.fatigue_score} • Đau{' '}
+                        {c.soreness_score}
+                      </p>
+                      <span className="tabular-nums rounded bg-[var(--sys-accent2-soft)] px-1.5 py-0.5 font-hud text-[11px] font-bold text-[var(--sys-accent-2)]">
+                        Sẵn sàng: {c.readiness_score ?? '--'}/10
+                      </span>
+                    </div>
+                    {(c.focus_measurement_cm !== null || c.fitness_test_pr) && (
+                      <p className="tabular-nums mt-1 text-[11px] text-[var(--sys-green)]">
+                        {c.focus_measurement_cm !== null &&
+                          `${hunter.focus_measurement_label || 'Vòng đo'}: ${c.focus_measurement_cm}cm`}
+                        {c.focus_measurement_cm !== null && c.fitness_test_pr && ' • '}
+                        {c.fitness_test_pr && `Test: ${c.fitness_test_pr}`}
+                      </p>
+                    )}
+                    {c.notes && <p className="mt-1 text-xs text-[var(--sys-text)]">{c.notes}</p>}
                   </div>
                 ))}
               </div>
             )}
+          </SystemPanel>
+
+          {/* V1.1 Specialized Metrics & Discipline Rate */}
+          <SystemPanel>
+            <SystemHeaderTag
+              label="Chỉ số chuyên biệt & Kỷ luật"
+              rightText={isHeadCoach ? 'Head Coach' : 'Chỉ xem'}
+            />
+            <form onSubmit={handleUpdateMetrics} className="mt-3 space-y-2.5 text-xs">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label htmlFor="coach-disc" className="font-semibold text-[var(--sys-text)]">
+                    Hệ số Kỷ luật (%)
+                  </label>
+                  <input
+                    id="coach-disc"
+                    type="number"
+                    min={0}
+                    max={100}
+                    disabled={!isHeadCoach}
+                    value={discRateInput}
+                    onChange={(e) => setDiscRateInput(e.target.value)}
+                    className="sys-input tabular-nums mt-1 w-full rounded-lg px-2.5 py-2"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="coach-focus-cm" className="font-semibold text-[var(--sys-text)]">
+                    Số đo trọng tâm (cm)
+                  </label>
+                  <input
+                    id="coach-focus-cm"
+                    type="number"
+                    step="0.1"
+                    disabled={!isHeadCoach}
+                    value={focusCmInput}
+                    onChange={(e) => setFocusCmInput(e.target.value)}
+                    placeholder="78.5"
+                    className="sys-input tabular-nums mt-1 w-full rounded-lg px-2.5 py-2"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label htmlFor="coach-focus-lbl" className="font-semibold text-[var(--sys-text)]">
+                    Nhãn vòng trọng tâm
+                  </label>
+                  <input
+                    id="coach-focus-lbl"
+                    type="text"
+                    disabled={!isHeadCoach}
+                    value={focusLabelInput}
+                    onChange={(e) => setFocusLabelInput(e.target.value)}
+                    placeholder="Vòng eo"
+                    className="sys-input mt-1 w-full rounded-lg px-2.5 py-2"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="coach-fit-pr" className="font-semibold text-[var(--sys-text)]">
+                    Kỷ lục test thể lực
+                  </label>
+                  <input
+                    id="coach-fit-pr"
+                    type="text"
+                    disabled={!isHeadCoach}
+                    value={fitTestPrInput}
+                    onChange={(e) => setFitTestPrInput(e.target.value)}
+                    placeholder="VD: 15 rep / 245cm"
+                    className="sys-input mt-1 w-full rounded-lg px-2.5 py-2"
+                  />
+                </div>
+              </div>
+
+              {isHeadCoach && (
+                <button
+                  type="submit"
+                  disabled={busyAction === 'metrics'}
+                  className="sys-glow-btn flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg font-hud text-xs font-bold disabled:opacity-50"
+                >
+                  <Sliders className="h-3.5 w-3.5" aria-hidden="true" />
+                  Lưu chỉ số &amp; Hệ số EXP
+                </button>
+              )}
+            </form>
           </SystemPanel>
 
           {/* Bi-weekly Private Photos */}
@@ -896,8 +1073,8 @@ export function HunterWorkspaceClient({
               rightText={`${photos.length} đợt`}
             />
             {photos.length === 0 ? (
-              <p className="py-4 text-center text-xs text-slate-400">
-                Hunter chưa upload ảnh tiến độ (tuần chẵn).
+              <p className="py-4 text-center text-xs text-[var(--sys-text-muted)]">
+                Thành viên chưa upload ảnh tiến độ (tuần chẵn).
               </p>
             ) : (
               <div className="mt-3 space-y-3">

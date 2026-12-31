@@ -9,10 +9,13 @@ import {
   LayoutDashboard,
   Library,
   LogOut,
+  Palette,
   Shield,
   Users,
+  Zap,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { THEME_OPTIONS, useTheme } from '@/components/system-ui/ThemeProvider';
 
 export function CoachSidebar({
   coachName,
@@ -26,12 +29,19 @@ export function CoachSidebar({
   const pathname = usePathname();
   const router = useRouter();
   const [copied, setCopied] = useState(false);
+  const { theme, setTheme } = useTheme();
 
   async function handleCopyAwakening() {
     const url = `${window.location.origin}/awakening`;
     await navigator.clipboard.writeText(url);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  }
+
+  async function handleCycleTheme() {
+    const idx = THEME_OPTIONS.findIndex((t) => t.id === theme);
+    const next = THEME_OPTIONS[(idx + 1) % THEME_OPTIONS.length];
+    await setTheme(next.id, { syncProfile: true });
   }
 
   async function handleSignOut() {
@@ -51,15 +61,21 @@ export function CoachSidebar({
     },
     {
       href: '/coach/hunters',
-      label: 'Quản lý Hunters',
+      label: 'Học viên',
       icon: Users,
+      exact: false,
+    },
+    {
+      href: '/coach/quests',
+      label: 'Nhiệm vụ Hệ thống',
+      icon: Zap,
       exact: false,
     },
     ...(role === 'head_coach'
       ? [
           {
             href: '/coach/templates',
-            label: 'Template Library',
+            label: 'Thư viện Giáo án',
             icon: Library,
             exact: false,
           },
@@ -67,25 +83,30 @@ export function CoachSidebar({
       : []),
   ];
 
+  const currentThemeLabel =
+    THEME_OPTIONS.find((t) => t.id === theme)?.label ?? 'Miami Vice';
+
   return (
-    <aside className="flex w-full shrink-0 flex-col border-b border-[#00E5FF]/20 bg-[#050A16]/95 lg:min-h-dvh lg:w-64 lg:border-r lg:border-b-0">
-      <div className="border-b border-[#00E5FF]/15 p-4">
+    <aside className="flex w-full shrink-0 flex-col border-b border-[var(--sys-border)] bg-[var(--sys-nav-bg)] backdrop-blur-md lg:min-h-dvh lg:w-64 lg:border-r lg:border-b-0">
+      <div className="border-b border-[var(--sys-border)] p-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#00E5FF]/60 bg-[#00E5FF]/10 font-hud text-sm font-bold text-[#00E5FF]">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--sys-border-strong)] bg-[var(--sys-accent-soft)] font-hud text-base font-extrabold text-[var(--sys-accent)]">
             18
           </div>
           <div>
-            <p className="font-hud text-xs font-bold tracking-widest uppercase text-[#00E5FF]">
-              THE SYSTEM ADMIN
+            <p className="font-hud text-xs font-bold tracking-wider text-[var(--sys-accent)]">
+              THE 18 SYSTEM • ADMIN
             </p>
-            <p className="text-xs text-slate-400">18 Powerlifting</p>
+            <p className="text-xs text-[var(--sys-text-muted)]">18 Training System</p>
           </div>
         </div>
 
-        <div className="mt-3 flex items-center justify-between rounded-lg border border-slate-800 bg-[#04070F]/80 px-2.5 py-2">
+        <div className="mt-3 flex items-center justify-between rounded-xl border border-[var(--sys-border)] bg-[var(--sys-surface-muted)] px-3 py-2">
           <div className="min-w-0">
-            <p className="truncate text-xs font-semibold text-white">{coachName}</p>
-            <p className="flex items-center gap-1 font-hud text-[10px] uppercase text-[#3B82F6]">
+            <p className="truncate text-xs font-semibold text-[var(--sys-text-strong)]">
+              {coachName}
+            </p>
+            <p className="flex items-center gap-1 font-hud text-[11px] font-bold text-[var(--sys-accent-2)]">
               <Shield className="h-3 w-3" aria-hidden="true" />
               {role === 'head_coach' ? 'Head Coach (Full)' : 'Assistant Coach'}
             </p>
@@ -105,20 +126,19 @@ export function CoachSidebar({
               <li key={item.href} className="shrink-0">
                 <Link
                   href={item.href}
-                  className={`flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition ${
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex min-h-11 items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm transition ${
                     active
-                      ? 'border border-[#00E5FF]/50 bg-[#00E5FF]/15 text-[#00E5FF]'
-                      : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                      ? 'border-[var(--sys-border-strong)] bg-[var(--sys-accent-soft)] text-[var(--sys-accent)] font-bold'
+                      : 'border-transparent text-[var(--sys-text-muted)] hover:bg-[var(--sys-surface-muted)] hover:text-[var(--sys-text-strong)]'
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
                     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="font-hud text-xs font-semibold tracking-wide uppercase">
-                      {item.label}
-                    </span>
+                    <span className="font-hud text-sm font-bold">{item.label}</span>
                   </span>
                   {item.badge !== undefined && (
-                    <span className="tabular-nums rounded-full bg-[#F59E0B]/20 px-2 py-0.5 font-hud text-[11px] font-bold text-[#F59E0B]">
+                    <span className="tabular-nums rounded-full bg-amber-500/20 px-2 py-0.5 font-hud text-xs font-bold text-[var(--sys-amber)]">
                       {item.badge}
                     </span>
                   )}
@@ -129,21 +149,33 @@ export function CoachSidebar({
         </ul>
       </nav>
 
-      <div className="space-y-2 border-t border-slate-800/80 p-3">
+      <div className="space-y-2 border-t border-[var(--sys-border)] p-3">
+        <button
+          type="button"
+          onClick={handleCycleTheme}
+          className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg border border-[var(--sys-border)] bg-[var(--sys-surface-muted)] px-3 text-xs font-medium text-[var(--sys-text)] hover:border-[var(--sys-accent)]"
+        >
+          <span className="flex items-center gap-1.5 truncate">
+            <Palette className="h-3.5 w-3.5 shrink-0 text-[var(--sys-accent)]" aria-hidden="true" />
+            <span className="truncate">{currentThemeLabel}</span>
+          </span>
+          <span className="font-hud text-[11px] font-bold text-[var(--sys-accent)]">Đổi</span>
+        </button>
+
         <button
           type="button"
           onClick={handleCopyAwakening}
-          className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#3B82F6]/40 bg-[#3B82F6]/10 px-3 text-xs font-medium text-blue-300 hover:border-[#00E5FF] hover:text-[#00E5FF]"
+          className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-[var(--sys-border-strong)] bg-[var(--sys-accent-soft)] px-3 text-xs font-semibold text-[var(--sys-accent)] hover:border-[var(--sys-accent)]"
         >
           {copied ? (
             <>
-              <Check className="h-3.5 w-3.5 text-[#22C55E]" aria-hidden="true" />
-              Đã copy link /awakening
+              <Check className="h-3.5 w-3.5 text-[var(--sys-green)]" aria-hidden="true" />
+              Đã copy link Thiết lập (/awakening)
             </>
           ) : (
             <>
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-              Copy link /awakening
+              Copy link Thiết lập (/awakening)
             </>
           )}
         </button>
@@ -151,7 +183,7 @@ export function CoachSidebar({
         <button
           type="button"
           onClick={handleSignOut}
-          className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-slate-800 px-3 text-xs text-slate-400 hover:border-red-500/40 hover:text-red-400"
+          className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-[var(--sys-border)] bg-[var(--sys-surface-muted)] px-3 text-xs font-medium text-[var(--sys-text-muted)] hover:border-[var(--sys-red)] hover:text-[var(--sys-red)]"
         >
           <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
           Đăng xuất

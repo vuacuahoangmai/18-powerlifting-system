@@ -4,6 +4,7 @@ export interface ClassMeta {
   id: ClassType;
   name: string;
   codename: string;
+  rpgCodename: string;
   metricLabel: string;
   defaultMetric: MetricType;
   tagline: string;
@@ -16,12 +17,13 @@ export const CLASS_METADATA: Record<ClassType, ClassMeta> = {
   FITNESS: {
     id: 'FITNESS',
     name: 'FITNESS',
-    codename: 'Aesthetic Striker',
-    metricLabel: 'RIR (Reps In Reserve)',
+    codename: 'Body & Lifestyle',
+    rpgCodename: 'Aesthetic Striker',
+    metricLabel: 'RIR (Số rep dự trữ)',
     defaultMetric: 'RIR',
     tagline: 'Thuần ngoại hình & Tỷ lệ cơ bắp cân đối',
     description:
-      'Tối ưu hóa phì đại cơ bắp (Hypertrophy) thông qua kiểm soát RIR, volume lũy tiến và cảm nhận cơ sắc nét.',
+      'Giảm mỡ, săn chắc cơ thể và tối ưu phì đại cơ qua kiểm soát độ nặng vừa sức (RIR) và khối lượng tăng tiến.',
     phasesSummary: [
       'Tuần 1–5: Hypertrophy',
       'Tuần 6: Deload',
@@ -34,7 +36,8 @@ export const CLASS_METADATA: Record<ClassType, ClassMeta> = {
   STRENGTH_POWER: {
     id: 'STRENGTH_POWER',
     name: 'STRENGTH_POWER',
-    codename: 'Iron Vanguard',
+    codename: 'Power & Performance',
+    rpgCodename: 'Iron Vanguard',
     metricLabel: 'RPE & %1RM (SBD) / RIR-RPE',
     defaultMetric: 'RPE_PCT',
     tagline: 'Cải thiện sức mạnh tổng quát Squat • Bench • Deadlift',
@@ -53,7 +56,8 @@ export const CLASS_METADATA: Record<ClassType, ClassMeta> = {
   HYBRID: {
     id: 'HYBRID',
     name: 'HYBRID',
-    codename: 'Shadow Monarch',
+    codename: 'All-Round Athlete',
+    rpgCodename: 'Shadow Monarch',
     metricLabel: 'RIR (Big 3 Frame + Hypertrophy)',
     defaultMetric: 'RIR',
     tagline: 'Cân bằng Sức mạnh Big 3 & Hình thể thẩm mỹ',

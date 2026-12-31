@@ -70,6 +70,91 @@ export type Database = {
           },
         ]
       }
+      daily_quest_logs: {
+        Row: {
+          completed_at: string
+          daily_quest_id: string
+          hunter_id: string
+          id: string
+          is_completed: boolean
+          quest_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string
+          daily_quest_id: string
+          hunter_id: string
+          id?: string
+          is_completed?: boolean
+          quest_date?: string
+        }
+        Update: {
+          completed_at?: string
+          daily_quest_id?: string
+          hunter_id?: string
+          id?: string
+          is_completed?: boolean
+          quest_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_quest_logs_daily_quest_id_fkey"
+            columns: ["daily_quest_id"]
+            isOneToOne: false
+            referencedRelation: "daily_quests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "daily_quest_logs_hunter_id_fkey"
+            columns: ["hunter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daily_quests: {
+        Row: {
+          created_at: string
+          description: string | null
+          hunter_id: string | null
+          id: string
+          is_active: boolean
+          sort_order: number
+          target_label: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          hunter_id?: string | null
+          id?: string
+          is_active?: boolean
+          sort_order?: number
+          target_label?: string | null
+          title: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          hunter_id?: string | null
+          id?: string
+          is_active?: boolean
+          sort_order?: number
+          target_label?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_quests_hunter_id_fkey"
+            columns: ["hunter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exercise_logs: {
         Row: {
           actual_reps: number
@@ -173,6 +258,9 @@ export type Database = {
           desired_class: string
           email: string
           experience_level: string | null
+          fitness_test_pr: string | null
+          focus_measurement_cm: number | null
+          focus_measurement_label: string | null
           full_name: string
           gender: string | null
           goals_note: string | null
@@ -199,6 +287,9 @@ export type Database = {
           desired_class: string
           email: string
           experience_level?: string | null
+          fitness_test_pr?: string | null
+          focus_measurement_cm?: number | null
+          focus_measurement_label?: string | null
           full_name: string
           gender?: string | null
           goals_note?: string | null
@@ -224,6 +315,9 @@ export type Database = {
           desired_class?: string
           email?: string
           experience_level?: string | null
+          fitness_test_pr?: string | null
+          focus_measurement_cm?: number | null
+          focus_measurement_label?: string | null
           full_name?: string
           gender?: string | null
           goals_note?: string | null
@@ -265,16 +359,25 @@ export type Database = {
           current_level: number
           current_rank: string
           current_xp: number
+          discipline_rate: number
+          fitness_test_pr: string | null
+          focus_measurement_cm: number | null
+          focus_measurement_label: string
           full_name: string
           hunter_alias: string | null
           id: string
           is_in_penalty_zone: boolean
           is_leaderboard_public: boolean
+          last_streak_date: string | null
           onboarding_status: string
           penalty_reason: string | null
           role: string
+          rpg_mode: boolean
           season_xp: number
+          starting_bodyweight_kg: number | null
+          streak_days: number
           streak_weeks: number
+          theme_preference: string
           updated_at: string
         }
         ComputedFields: never
@@ -286,16 +389,25 @@ export type Database = {
           current_level?: number
           current_rank?: string
           current_xp?: number
+          discipline_rate?: number
+          fitness_test_pr?: string | null
+          focus_measurement_cm?: number | null
+          focus_measurement_label?: string
           full_name?: string
           hunter_alias?: string | null
           id: string
           is_in_penalty_zone?: boolean
           is_leaderboard_public?: boolean
+          last_streak_date?: string | null
           onboarding_status?: string
           penalty_reason?: string | null
           role?: string
+          rpg_mode?: boolean
           season_xp?: number
+          starting_bodyweight_kg?: number | null
+          streak_days?: number
           streak_weeks?: number
+          theme_preference?: string
           updated_at?: string
         }
         Update: {
@@ -306,16 +418,25 @@ export type Database = {
           current_level?: number
           current_rank?: string
           current_xp?: number
+          discipline_rate?: number
+          fitness_test_pr?: string | null
+          focus_measurement_cm?: number | null
+          focus_measurement_label?: string
           full_name?: string
           hunter_alias?: string | null
           id?: string
           is_in_penalty_zone?: boolean
           is_leaderboard_public?: boolean
+          last_streak_date?: string | null
           onboarding_status?: string
           penalty_reason?: string | null
           role?: string
+          rpg_mode?: boolean
           season_xp?: number
+          starting_bodyweight_kg?: number | null
+          streak_days?: number
           streak_weeks?: number
+          theme_preference?: string
           updated_at?: string
         }
         Relationships: []
@@ -514,6 +635,94 @@ export type Database = {
           },
         ]
       }
+      system_quest_completions: {
+        Row: {
+          completed_at: string
+          hunter_id: string
+          id: string
+          note: string | null
+          system_quest_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string
+          hunter_id: string
+          id?: string
+          note?: string | null
+          system_quest_id: string
+        }
+        Update: {
+          completed_at?: string
+          hunter_id?: string
+          id?: string
+          note?: string | null
+          system_quest_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "system_quest_completions_hunter_id_fkey"
+            columns: ["hunter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "system_quest_completions_system_quest_id_fkey"
+            columns: ["system_quest_id"]
+            isOneToOne: false
+            referencedRelation: "system_quests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      system_quests: {
+        Row: {
+          class_type: string
+          created_at: string
+          created_by: string | null
+          description: string
+          due_date: string | null
+          id: string
+          is_active: boolean
+          title: string
+          week_number: number | null
+          xp_base: number
+        }
+        ComputedFields: never
+        Insert: {
+          class_type: string
+          created_at?: string
+          created_by?: string | null
+          description: string
+          due_date?: string | null
+          id?: string
+          is_active?: boolean
+          title: string
+          week_number?: number | null
+          xp_base?: number
+        }
+        Update: {
+          class_type?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          due_date?: string | null
+          id?: string
+          is_active?: boolean
+          title?: string
+          week_number?: number | null
+          xp_base?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "system_quests_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       titles: {
         Row: {
           badge_color: string
@@ -547,11 +756,14 @@ export type Database = {
           bodyweight_kg: number
           cycle_id: string
           fatigue_score: number
+          fitness_test_pr: string | null
+          focus_measurement_cm: number | null
           hunter_id: string
           id: string
           is_late: boolean
           notes: string | null
           overall_health_score: number
+          readiness_score: number | null
           sleep_score: number
           soreness_score: number
           stress_score: number
@@ -563,11 +775,14 @@ export type Database = {
           bodyweight_kg: number
           cycle_id: string
           fatigue_score: number
+          fitness_test_pr?: string | null
+          focus_measurement_cm?: number | null
           hunter_id: string
           id?: string
           is_late?: boolean
           notes?: string | null
           overall_health_score: number
+          readiness_score?: number | null
           sleep_score: number
           soreness_score: number
           stress_score: number
@@ -578,11 +793,14 @@ export type Database = {
           bodyweight_kg?: number
           cycle_id?: string
           fatigue_score?: number
+          fitness_test_pr?: string | null
+          focus_measurement_cm?: number | null
           hunter_id?: string
           id?: string
           is_late?: boolean
           notes?: string | null
           overall_health_score?: number
+          readiness_score?: number | null
           sleep_score?: number
           soreness_score?: number
           stress_score?: number
@@ -701,34 +919,46 @@ export type Database = {
       }
       xp_ledger: {
         Row: {
+          base_xp: number
           created_at: string
           description: string
+          discipline_multiplier: number
+          final_xp: number
           hunter_id: string
           id: string
           season_month: string
           source_ref_id: string | null
           source_type: string
+          week_key: string
           xp_delta: number
         }
         ComputedFields: never
         Insert: {
+          base_xp?: number
           created_at?: string
           description: string
+          discipline_multiplier?: number
+          final_xp?: number
           hunter_id: string
           id?: string
           season_month?: string
           source_ref_id?: string | null
           source_type: string
+          week_key?: string
           xp_delta: number
         }
         Update: {
+          base_xp?: number
           created_at?: string
           description?: string
+          discipline_multiplier?: number
+          final_xp?: number
           hunter_id?: string
           id?: string
           season_month?: string
           source_ref_id?: string | null
           source_type?: string
+          week_key?: string
           xp_delta?: number
         }
         Relationships: [
@@ -764,6 +994,20 @@ export type Database = {
       }
       coach_set_penalty_zone: {
         Args: { p_enable: boolean; p_hunter_id: string; p_reason?: string }
+        Returns: Json
+      }
+      coach_update_hunter_metrics: {
+        Args: {
+          p_discipline_rate?: number
+          p_fitness_test_pr?: string
+          p_focus_measurement_cm?: number
+          p_focus_measurement_label?: string
+          p_hunter_id: string
+        }
+        Returns: Json
+      }
+      complete_system_quest: {
+        Args: { p_note?: string; p_system_quest_id: string }
         Returns: Json
       }
       complete_workout_quest: { Args: { p_workout_id: string }; Returns: Json }
@@ -803,18 +1047,39 @@ export type Database = {
         }
         Returns: Json
       }
-      submit_weekly_checkin: {
-        Args: {
-          p_bodyweight: number
-          p_cycle_id: string
-          p_fatigue: number
-          p_is_late?: boolean
-          p_notes?: string
-          p_sleep: number
-          p_soreness: number
-          p_stress: number
-          p_week_number: number
-        }
+      submit_weekly_checkin:
+        | {
+            Args: {
+              p_bodyweight: number
+              p_cycle_id: string
+              p_fatigue: number
+              p_is_late?: boolean
+              p_notes?: string
+              p_sleep: number
+              p_soreness: number
+              p_stress: number
+              p_week_number: number
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_bodyweight: number
+              p_cycle_id: string
+              p_fatigue: number
+              p_fitness_test_pr?: string
+              p_focus_measurement_cm?: number
+              p_notes?: string
+              p_readiness_score?: number
+              p_sleep: number
+              p_soreness: number
+              p_stress: number
+              p_week_number: number
+            }
+            Returns: Json
+          }
+      toggle_daily_quest: {
+        Args: { p_completed?: boolean; p_daily_quest_id: string }
         Returns: Json
       }
     }
@@ -949,3 +1214,4 @@ export const Constants = {
     Enums: {},
   },
 } as const
+

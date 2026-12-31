@@ -21,14 +21,14 @@ export default async function CoachTemplatesPage() {
   return (
     <div className="space-y-5">
       <header>
-        <p className="font-hud text-xs font-bold tracking-widest uppercase text-[#00E5FF]">
-          TEMPLATE LIBRARY
+        <p className="font-hud text-xs font-bold tracking-wider text-[var(--sys-accent)]">
+          THƯ VIỆN GIÁO ÁN MẪU
         </p>
-        <h1 className="mt-1 font-hud text-2xl font-bold text-white">
-          THƯ VIỆN GIÁO ÁN MẪU (3 CLASS × PHASES)
+        <h1 className="mt-1 font-hud text-2xl font-extrabold text-[var(--sys-text-strong)]">
+          Thư viện Giáo án (3 Nhánh × Giai đoạn)
         </h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Hệ thống tự động clone các Template này khi duyệt Awakening hoặc khi Hunter chuyển sang Phase mới.
+        <p className="mt-1 text-sm text-[var(--sys-text-muted)]">
+          Hệ thống tự động clone các mẫu này khi duyệt hồ sơ mới hoặc khi học viên bước sang giai đoạn mới.
         </p>
       </header>
 

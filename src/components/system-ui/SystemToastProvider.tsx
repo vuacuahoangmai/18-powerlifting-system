@@ -55,43 +55,43 @@ export function SystemToastProvider({ children }: { children: React.ReactNode })
         {toasts.map((t) => {
           const borderClass =
             t.tone === 'warning'
-              ? 'border-[#EF4444]/70 bg-[#1B090E]/95 text-red-100 shadow-[0_0_24px_rgba(239,68,68,0.28)]'
+              ? 'border-[var(--sys-red)] bg-[var(--sys-danger-bg)] text-[var(--sys-danger-text)] shadow-lg'
               : t.tone === 'quest'
-                ? 'border-[#00E5FF]/70 bg-[#071426]/95 text-cyan-50 shadow-[0_0_24px_rgba(0,229,255,0.28)]'
-                : 'border-[#3B82F6]/60 bg-[#091122]/95 text-slate-100 shadow-[0_0_20px_rgba(59,130,246,0.22)]';
+                ? 'border-[var(--sys-accent)] bg-[var(--sys-panel-solid)] text-[var(--sys-text)] shadow-lg'
+                : 'border-[var(--sys-border-strong)] bg-[var(--sys-panel-solid)] text-[var(--sys-text)] shadow-lg';
 
           return (
             <div
               key={t.id}
-              className={`pointer-events-auto flex items-start gap-3 rounded-lg border px-3.5 py-2.5 backdrop-blur-md ${borderClass}`}
+              className={`pointer-events-auto flex items-start gap-3 rounded-xl border px-3.5 py-2.5 backdrop-blur-md ${borderClass}`}
             >
               <div className="mt-0.5 shrink-0">
                 {t.tone === 'warning' ? (
-                  <AlertTriangle className="h-5 w-5 text-[#EF4444]" aria-hidden="true" />
+                  <AlertTriangle className="h-5 w-5 text-[var(--sys-red)]" aria-hidden="true" />
                 ) : t.tone === 'quest' ? (
-                  <CheckCircle2 className="h-5 w-5 text-[#22C55E]" aria-hidden="true" />
+                  <CheckCircle2 className="h-5 w-5 text-[var(--sys-green)]" aria-hidden="true" />
                 ) : (
-                  <Info className="h-5 w-5 text-[#00E5FF]" aria-hidden="true" />
+                  <Info className="h-5 w-5 text-[var(--sys-accent)]" aria-hidden="true" />
                 )}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-hud text-xs font-bold tracking-wider uppercase text-[#00E5FF]">
+                  <p className="font-hud text-sm font-bold text-[var(--sys-accent)]">
                     {t.title}
                   </p>
                   {typeof t.xpDelta === 'number' && t.xpDelta !== 0 && (
-                    <span className="tabular-nums rounded bg-[#22C55E]/20 px-1.5 py-0.5 font-hud text-xs font-bold text-[#22C55E]">
-                      {t.xpDelta > 0 ? `+${t.xpDelta}` : t.xpDelta} XP
+                    <span className="tabular-nums rounded bg-[var(--sys-accent-soft)] px-1.5 py-0.5 font-hud text-xs font-bold text-[var(--sys-green)]">
+                      {t.xpDelta > 0 ? `+${t.xpDelta}` : t.xpDelta} EXP
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 text-xs text-slate-200">{t.message}</p>
+                <p className="mt-0.5 text-xs text-[var(--sys-text)]">{t.message}</p>
               </div>
               <button
                 type="button"
                 onClick={() => dismiss(t.id)}
                 aria-label="Đóng thông báo"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-white/10 hover:text-white"
+                className="sys-compact-btn inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-[var(--sys-text-muted)] hover:bg-[var(--sys-surface-muted)] hover:text-[var(--sys-text-strong)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

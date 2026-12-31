@@ -10,6 +10,8 @@ export type MetricType = 'RIR' | 'RPE_PCT';
 
 export type OnboardingStatus = 'none' | 'pending' | 'approved' | 'rejected';
 
+export type ThemePreference = 'miami_vice' | 'system_dark' | 'system_light';
+
 export interface MacroWeek {
   week_number: number;
   phase_name: string;
@@ -64,7 +66,37 @@ export interface LeaderboardRow {
   current_rank: RankCode;
   month_xp: number;
   total_xp: number;
-  streak_weeks: number;
+  streak_weeks: number; // Carries streak_days from get_leaderboard RPC
   active_title: string | null;
   total_hunters: number;
+}
+
+export interface DailyQuestItem {
+  id: string;
+  title: string;
+  description: string | null;
+  target_label: string | null;
+  sort_order: number;
+  is_completed: boolean;
+}
+
+export interface SystemQuestItem {
+  id: string;
+  class_type: ClassType;
+  title: string;
+  description: string;
+  xp_base: number;
+  week_number: number | null;
+  due_date: string | null;
+  is_completed: boolean;
+  completed_note: string | null;
+}
+
+export interface TelemetryPoint {
+  week: string;
+  weekNumber: number;
+  progression: number | null;
+  discipline: number | null;
+  bodyweight: number | null;
+  vit: number | null;
 }
