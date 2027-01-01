@@ -13,6 +13,7 @@ import {
   getRankFromLevel,
 } from '../gamification-engine.ts';
 import { calculateE1RM, generateNextWeekDraft } from '../progression-engine.ts';
+import { buildGoalsNoteWithIntake, parseGoalsNoteAndIntake } from '../onboarding-intake.ts';
 
 test('Macro skeleton matches 16-week phases for all 3 classes', () => {
   const fitness = buildMacroSkeleton('FITNESS');
@@ -170,4 +171,149 @@ test('Progression engine handles overload, stabilize, and fatigue alert', () => 
   assert.equal(fatigue.suggestion.status, 'FATIGUE_ALERT');
   assert.equal(fatigue.suggestion.fatigue_alert, true);
   assert.equal((fatigue.days[0].exercises[0].target_weight ?? 0) < 120, true);
+
+  // Low Readiness <= 4 triggers Fatigue Alert even when VIT is high
+  const lowReadiness = generateNextWeekDraft({
+    classType: 'STRENGTH_POWER',
+    targetWeekNumber: 2,
+    previousPhaseName: 'Hypertrophy',
+    targetPhaseName: 'Hypertrophy',
+    previousDays: baseDays,
+    latestHealthScore: 82,
+    latestReadinessScore: 4,
+  });
+  assert.equal(lowReadiness.suggestion.status, 'FATIGUE_ALERT');
+  assert.equal(lowReadiness.suggestion.latest_readiness, 4);
+
+  // FITNESS (RP MEV -> MAV -> MRV): adds +1 set when below ceiling, cuts 1 set on fatigue
+  const fitnessDays = [
+    {
+      day_index: 1,
+      title: 'Day 1: Upper Push',
+      is_completed: true,
+      exercises: [
+        {
+          workout_day_index: 1,
+          workout_title: 'Day 1: Upper Push',
+          order_index: 1,
+          exercise_name: 'Incline Dumbbell Bench Press',
+          is_main_quest: true,
+          metric_type: 'RIR' as const,
+          target_sets: 3,
+          target_reps: '8-10',
+          target_intensity: 'RIR 2',
+          target_weight: 30,
+          coach_cue: null,
+          logged_sets: 3,
+          avg_logged_weight: 30,
+          max_logged_weight: 30,
+          avg_logged_reps: 10,
+        },
+      ],
+    },
+  ];
+  const rpProgress = generateNextWeekDraft({
+    classType: 'FITNESS',
+    targetWeekNumber: 2,
+    previousPhaseName: 'Hypertrophy',
+    targetPhaseName: 'Hypertrophy',
+    previousDays: fitnessDays,
+    latestHealthScore: 85,
+    latestReadinessScore: 8,
+  });
+  assert.equal(rpProgress.suggestion.status, 'PROGRESSIVE_OVERLOAD');
+  assert.equal(rpProgress.days[0].exercises[0].target_sets, 4);
+
+  const rpFatigue = generateNextWeekDraft({
+    classType: 'FITNESS',
+    targetWeekNumber: 2,
+    previousPhaseName: 'Hypertrophy',
+    targetPhaseName: 'Hypertrophy',
+    previousDays: fitnessDays,
+    latestHealthScore: 50,
+    latestReadinessScore: 4,
+  });
+  assert.equal(rpFatigue.suggestion.status, 'FATIGUE_ALERT');
+  assert.equal(rpFatigue.days[0].exercises[0].target_sets, 2);
+
+  // HYBRID (RTS Big 3 + RP Capped Hypertrophy): progresses Big 3 weight & adds +1 accessory set
+  const hybridDays = [
+    {
+      day_index: 1,
+      title: 'Day 1: Hybrid Squat',
+      is_completed: true,
+      exercises: [
+        baseDays[0].exercises[0],
+        {
+          workout_day_index: 1,
+          workout_title: 'Day 1: Hybrid Squat',
+          order_index: 2,
+          exercise_name: 'Leg Extension',
+          is_main_quest: false,
+          metric_type: 'RIR' as const,
+          target_sets: 3,
+          target_reps: '12-15',
+          target_intensity: 'RIR 2',
+          target_weight: 50,
+          coach_cue: null,
+          logged_sets: 3,
+          avg_logged_weight: 50,
+          max_logged_weight: 50,
+          avg_logged_reps: 14,
+        },
+      ],
+    },
+  ];
+  const hybridProgress = generateNextWeekDraft({
+    classType: 'HYBRID',
+    targetWeekNumber: 8,
+    previousPhaseName: 'Hybrid',
+    targetPhaseName: 'Hybrid',
+    previousDays: hybridDays,
+    latestHealthScore: 80,
+    latestReadinessScore: 8,
+  });
+  assert.equal(hybridProgress.days[0].exercises[0].target_weight, 122.5);
+  assert.equal(hybridProgress.days[0].exercises[1].target_sets, 4);
+
+  const hybridFatigue = generateNextWeekDraft({
+    classType: 'HYBRID',
+    targetWeekNumber: 8,
+    previousPhaseName: 'Hybrid',
+    targetPhaseName: 'Hybrid',
+    previousDays: hybridDays,
+    latestHealthScore: 52,
+    latestReadinessScore: 4,
+  });
+  assert.equal(hybridFatigue.days[0].exercises[0].target_weight, 120); // Protects Big 3 on mild fatigue
+  assert.equal(hybridFatigue.days[0].exercises[1].target_sets, 2); // Cuts hypertrophy volume first
+});
+
+test('Onboarding intake formatter & parser preserves track-specific programming parameters', () => {
+  const fitnessNote = buildGoalsNoteWithIntake('FITNESS', 'Giảm 4kg mỡ', {
+    session_duration: '60m',
+    gym_equipment: 'commercial_gym',
+    recovery_baseline: 'moderate',
+    fitness_goal: 'recomp',
+    priority_muscles: ['Vai', 'Lưng xô', 'Mông'],
+    current_volume_tier: 'low',
+    familiar_with_rir: false,
+  });
+  const parsedFitness = parseGoalsNoteAndIntake(fitnessNote);
+  assert.equal(parsedFitness.goalText, 'Giảm 4kg mỡ');
+  assert.equal(parsedFitness.intakeLines.some((l) => l.includes('Vai, Lưng xô, Mông')), true);
+  assert.equal(parsedFitness.intakeLines.some((l) => l.includes('MEV thấp')), true);
+
+  const spNote = buildGoalsNoteWithIntake('STRENGTH_POWER', '', {
+    session_duration: '75_90m',
+    gym_equipment: 'strength_gym',
+    recovery_baseline: 'high',
+    squat_weakpoint: 'Yếu ở đáy (thoát hole)',
+    bench_weakpoint: 'Yếu tay sau (lockout)',
+    deadlift_weakpoint: 'Kẹt ngang gối',
+    strength_gear: ['Đai lưng (Belt)', 'Box / Pin Rack / Safety Bar'],
+  });
+  const parsedSp = parseGoalsNoteAndIntake(spNote);
+  assert.equal(parsedSp.goalText, null);
+  assert.equal(parsedSp.intakeLines.some((l) => l.includes('Yếu ở đáy')), true);
 });

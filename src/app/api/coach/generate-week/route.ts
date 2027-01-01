@@ -108,6 +108,10 @@ export async function POST(req: Request) {
       const latestVit = checkins?.[0]?.overall_health_score
         ? Number(checkins[0].overall_health_score)
         : null;
+      const latestReadiness =
+        checkins?.[0]?.readiness_score !== null && checkins?.[0]?.readiness_score !== undefined
+          ? Number(checkins[0].readiness_score)
+          : null;
 
       const previousDays = (prevWorkouts ?? []).map((wk) => {
         const exercisesRaw = Array.isArray(wk.workout_exercises) ? wk.workout_exercises : [];
@@ -166,6 +170,7 @@ export async function POST(req: Request) {
           targetPhaseName: targetWeek.phase_name,
           previousDays,
           latestHealthScore: latestVit,
+          latestReadinessScore: latestReadiness,
           phaseTemplateDays: templateDays,
         });
         draftDays = result.days;

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useSystemToast } from '@/components/system-ui/SystemToastProvider';
+import { parseGoalsNoteAndIntake } from '@/lib/engine/onboarding-intake';
 import type { ClassType } from '@/lib/types/domain';
 import type { Database } from '@/lib/types/supabase';
 
@@ -88,6 +89,7 @@ export function PendingAwakeningQueue({
       {submissions.map((sub) => {
         const chosenClass = selectedClasses[sub.id] ?? (sub.desired_class as ClassType);
         const busy = busyId === sub.id;
+        const { goalText, intakeLines } = parseGoalsNoteAndIntake(sub.goals_note);
         return (
           <div
             key={sub.id}
@@ -117,8 +119,22 @@ export function PendingAwakeningQueue({
                     ` • ${sub.focus_measurement_label ?? 'Vòng trọng tâm'}: ${sub.focus_measurement_cm}cm`}
                   {sub.fitness_test_pr && ` • Test thể lực: ${sub.fitness_test_pr}`}
                 </p>
-                {sub.goals_note && (
-                  <p className="text-xs text-[var(--sys-accent)]">Mục tiêu: {sub.goals_note}</p>
+                {goalText && (
+                  <p className="text-xs text-[var(--sys-accent)]">Mục tiêu: {goalText}</p>
+                )}
+                {intakeLines.length > 0 && (
+                  <div className="mt-1.5 rounded-lg border border-[var(--sys-border)] bg-[var(--sys-surface)] p-2.5 text-[11px] text-[var(--sys-text)]">
+                    <p className="mb-1 font-hud text-[11px] font-bold uppercase tracking-wide text-[var(--sys-accent)]">
+                      Thông số lập trình đầu vào ({sub.desired_class})
+                    </p>
+                    <ul className="grid grid-cols-1 gap-0.5 sm:grid-cols-2">
+                      {intakeLines.map((line) => (
+                        <li key={line} className="truncate" title={line}>
+                          • {line}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
                 {sub.injury_history && (
                   <p className="text-xs text-[var(--sys-red)]">Chấn thương: {sub.injury_history}</p>

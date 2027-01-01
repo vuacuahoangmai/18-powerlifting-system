@@ -19,16 +19,35 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { CLASS_METADATA } from '@/lib/engine/macro-skeleton';
+import {
+  BENCH_WEAKPOINTS,
+  DEADLIFT_WEAKPOINTS,
+  DURATION_LABELS,
+  EQUIPMENT_LABELS,
+  FITNESS_MUSCLE_OPTIONS,
+  INJURY_QUICK_TAGS,
+  RECOVERY_LABELS,
+  SQUAT_WEAKPOINTS,
+  STRENGTH_GEAR_OPTIONS,
+  buildGoalsNoteWithIntake,
+  type FitnessGoalType,
+  type GymEquipmentProfile,
+  type HybridSplitBias,
+  type ProgrammingIntakeData,
+  type RecoveryBaselineOption,
+  type SessionDurationOption,
+  type VolumeHistoryOption,
+} from '@/lib/engine/onboarding-intake';
 import { useTheme } from '@/components/system-ui/ThemeProvider';
 import { BRAND_NAME, PLATFORM_NAME, PRICING_INFO } from '@/lib/copy/system-copy';
 import type { ClassType, ThemePreference } from '@/lib/types/domain';
 import { SystemPanel } from '@/components/system-ui/SystemPrimitives';
 
 const STEPS = [
-  { id: 1, title: 'Nhánh tập' },
-  { id: 2, title: 'Cá nhân' },
-  { id: 3, title: 'Chỉ số nền' },
-  { id: 4, title: 'Tài khoản' },
+  { id: 1, title: 'Nhánh & Triết lý' },
+  { id: 2, title: 'Lịch & Thiết bị' },
+  { id: 3, title: 'Khung lập trình' },
+  { id: 4, title: 'Chấn thương & TK' },
 ];
 
 export default function OnboardingSetupPage() {
@@ -46,6 +65,26 @@ export default function OnboardingSetupPage() {
   const [age, setAge] = useState('');
   const [gender, setGender] = useState<'male' | 'female' | 'other'>('male');
   const [trainingDays, setTrainingDays] = useState(4);
+  const [sessionDuration, setSessionDuration] = useState<SessionDurationOption>('60m');
+  const [gymEquipment, setGymEquipment] = useState<GymEquipmentProfile>('commercial_gym');
+  const [recoveryBaseline, setRecoveryBaseline] = useState<RecoveryBaselineOption>('moderate');
+
+  // Track-specific programming intake
+  const [fitnessGoal, setFitnessGoal] = useState<FitnessGoalType>('recomp');
+  const [priorityMuscles, setPriorityMuscles] = useState<string[]>(['Vai', 'Lưng xô']);
+  const [currentVolumeTier, setCurrentVolumeTier] = useState<VolumeHistoryOption>('moderate');
+  const [familiarWithRir, setFamiliarWithRir] = useState(false);
+
+  const [squatWeakpoint, setSquatWeakpoint] = useState<string>(SQUAT_WEAKPOINTS[3]);
+  const [benchWeakpoint, setBenchWeakpoint] = useState<string>(BENCH_WEAKPOINTS[3]);
+  const [deadliftWeakpoint, setDeadliftWeakpoint] = useState<string>(DEADLIFT_WEAKPOINTS[3]);
+  const [strengthGear, setStrengthGear] = useState<string[]>(['Đai lưng (Belt)']);
+  const [targetMeetNote, setTargetMeetNote] = useState('');
+
+  const [hybridBias, setHybridBias] = useState<HybridSplitBias>('balanced_50');
+  const [hybridFocusLift, setHybridFocusLift] = useState('Cả 3 bài Big 3 (Squat/Bench/Deadlift)');
+
+  const [injuryTags, setInjuryTags] = useState<string[]>(['Không có']);
 
   const [heightCm, setHeightCm] = useState('');
   const [bodyweightKg, setBodyweightKg] = useState('');
@@ -81,6 +120,58 @@ export default function OnboardingSetupPage() {
       setThemeChoice('system_light');
       void setTheme('system_light');
     }
+    if (cid === 'HYBRID' && priorityMuscles.length > 2) {
+      setPriorityMuscles(priorityMuscles.slice(0, 2));
+    }
+  }
+
+  function togglePriorityMuscle(muscle: string, maxCount: number) {
+    setPriorityMuscles((prev) => {
+      if (prev.includes(muscle)) return prev.filter((m) => m !== muscle);
+      if (prev.length >= maxCount) return [...prev.slice(1), muscle];
+      return [...prev, muscle];
+    });
+  }
+
+  function toggleStrengthGear(item: string) {
+    setStrengthGear((prev) =>
+      prev.includes(item) ? prev.filter((g) => g !== item) : [...prev, item]
+    );
+  }
+
+  function toggleInjuryTag(tag: string) {
+    if (tag === 'Không có') {
+      setInjuryTags(['Không có']);
+      return;
+    }
+    setInjuryTags((prev) => {
+      const cleaned = prev.filter((t) => t !== 'Không có');
+      if (cleaned.includes(tag)) {
+        const next = cleaned.filter((t) => t !== tag);
+        return next.length === 0 ? ['Không có'] : next;
+      }
+      return [...cleaned, tag];
+    });
+  }
+
+  function getCurrentIntake(): ProgrammingIntakeData {
+    return {
+      session_duration: sessionDuration,
+      gym_equipment: gymEquipment,
+      recovery_baseline: recoveryBaseline,
+      fitness_goal: desiredClass === 'FITNESS' ? fitnessGoal : undefined,
+      priority_muscles:
+        desiredClass === 'FITNESS' || desiredClass === 'HYBRID' ? priorityMuscles : undefined,
+      current_volume_tier: desiredClass === 'FITNESS' ? currentVolumeTier : undefined,
+      familiar_with_rir: desiredClass === 'FITNESS' ? familiarWithRir : undefined,
+      squat_weakpoint: desiredClass === 'STRENGTH_POWER' ? squatWeakpoint : undefined,
+      bench_weakpoint: desiredClass === 'STRENGTH_POWER' ? benchWeakpoint : undefined,
+      deadlift_weakpoint: desiredClass === 'STRENGTH_POWER' ? deadliftWeakpoint : undefined,
+      strength_gear: desiredClass === 'STRENGTH_POWER' ? strengthGear : undefined,
+      target_meet_or_pr_note: desiredClass === 'STRENGTH_POWER' ? targetMeetNote : undefined,
+      hybrid_bias: desiredClass === 'HYBRID' ? hybridBias : undefined,
+      hybrid_focus_lift: desiredClass === 'HYBRID' ? hybridFocusLift : undefined,
+    };
   }
 
   function goToStep(nextStep: number) {
@@ -111,6 +202,16 @@ export default function OnboardingSetupPage() {
       const supabase = createClient();
       const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
+      const intake = getCurrentIntake();
+      const combinedGoalsNote = buildGoalsNoteWithIntake(desiredClass, goalsNote, intake);
+      const activeInjuryTags = injuryTags.filter((t) => t !== 'Không có');
+      const combinedInjury = [
+        activeInjuryTags.length > 0 ? `Vùng lưu ý: ${activeInjuryTags.join(', ')}` : '',
+        injuryHistory.trim(),
+      ]
+        .filter(Boolean)
+        .join(' — ');
+
       const awakeningPayload = {
         full_name: fullName.trim(),
         email: email.trim(),
@@ -128,8 +229,9 @@ export default function OnboardingSetupPage() {
         bench_1rm_kg: bench1rm ? Number(bench1rm) : null,
         deadlift_1rm_kg: deadlift1rm ? Number(deadlift1rm) : null,
         experience_level: experienceLevel,
-        goals_note: goalsNote.trim() || null,
-        injury_history: injuryHistory.trim() || null,
+        goals_note: combinedGoalsNote || null,
+        injury_history: combinedInjury || null,
+        programming_intake: intake,
         theme_preference: themeChoice,
         rpg_mode: false,
       };
@@ -317,6 +419,9 @@ export default function OnboardingSetupPage() {
                             </span>
                           </div>
                           <p className="mt-0.5 text-xs font-semibold text-[var(--sys-accent-2)]">{meta.tagline}</p>
+                          <p className="mt-0.5 text-[11px] font-semibold text-[var(--sys-accent)]">
+                            Triết lý lập trình: {meta.philosophy}
+                          </p>
                           <p className="mt-1 text-xs text-[var(--sys-text)]">{meta.description}</p>
                           <div className="mt-2 flex flex-wrap gap-1.5">
                             {meta.phasesSummary.map((p) => (
@@ -446,6 +551,66 @@ export default function OnboardingSetupPage() {
                 </div>
               </fieldset>
 
+              <fieldset className="flex flex-col gap-1.5">
+                <legend className="text-xs font-semibold text-[var(--sys-text)]">
+                  Thời lượng mỗi buổi tập (để chia số bài &amp; volume)
+                </legend>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {(Object.keys(DURATION_LABELS) as SessionDurationOption[]).map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setSessionDuration(key)}
+                      className={`min-h-11 rounded-lg border px-2 font-hud text-xs font-bold ${
+                        sessionDuration === key
+                          ? 'border-[var(--sys-accent)] bg-[var(--sys-accent-soft)] text-[var(--sys-accent)]'
+                          : 'border-[var(--sys-border)] bg-[var(--sys-surface-muted)] text-[var(--sys-text-muted)]'
+                      }`}
+                    >
+                      {DURATION_LABELS[key]}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="gymEquipment" className="text-xs font-semibold text-[var(--sys-text)]">
+                    Thiết bị phòng gym hiện tại
+                  </label>
+                  <select
+                    id="gymEquipment"
+                    value={gymEquipment}
+                    onChange={(e) => setGymEquipment(e.target.value as GymEquipmentProfile)}
+                    className="sys-input rounded-lg px-3 py-2.5 text-sm"
+                  >
+                    {(Object.keys(EQUIPMENT_LABELS) as GymEquipmentProfile[]).map((k) => (
+                      <option key={k} value={k}>
+                        {EQUIPMENT_LABELS[k]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="recoveryBaseline" className="text-xs font-semibold text-[var(--sys-text)]">
+                    Nền tảng giấc ngủ &amp; stress (ước tính quỹ hồi phục)
+                  </label>
+                  <select
+                    id="recoveryBaseline"
+                    value={recoveryBaseline}
+                    onChange={(e) => setRecoveryBaseline(e.target.value as RecoveryBaselineOption)}
+                    className="sys-input rounded-lg px-3 py-2.5 text-sm"
+                  >
+                    {(Object.keys(RECOVERY_LABELS) as RecoveryBaselineOption[]).map((k) => (
+                      <option key={k} value={k}>
+                        {RECOVERY_LABELS[k]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
               <div className="flex gap-2.5 pt-2">
                 <button
                   type="button"
@@ -468,8 +633,11 @@ export default function OnboardingSetupPage() {
           {step === 3 && (
             <div className="space-y-4">
               <h2 ref={stepHeadingRef} tabIndex={-1} className="font-hud text-xl font-bold text-[var(--sys-text-strong)] outline-none">
-                Bước 3: Số đo &amp; chỉ số nền
+                Bước 3: Thông số lập trình cho nhánh {CLASS_METADATA[desiredClass].name}
               </h2>
+              <p className="text-xs text-[var(--sys-text-muted)]">
+                Triết lý áp dụng: <strong className="text-[var(--sys-accent)]">{CLASS_METADATA[desiredClass].philosophy}</strong>
+              </p>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
@@ -543,19 +711,252 @@ export default function OnboardingSetupPage() {
                 </div>
               )}
 
-              {desiredClass === 'STRENGTH_POWER' && (
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="fitnessTestPr" className="text-xs font-semibold text-[var(--sys-text)]">
-                    Bài test thể lực (Fitness Test — rep / cm, nếu đã test)
+              {desiredClass === 'FITNESS' && (
+                <div className="space-y-3 rounded-xl border border-[var(--sys-accent)]/35 bg-[var(--sys-surface-muted)] p-3.5">
+                  <p className="font-hud text-sm font-bold text-[var(--sys-accent)]">
+                    Thiết lập RP Volume Landmarks (MEV → MAV → MRV)
+                  </p>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="fitnessGoal" className="text-xs font-semibold text-[var(--sys-text)]">
+                        Hướng hình thể 16 tuần
+                      </label>
+                      <select
+                        id="fitnessGoal"
+                        value={fitnessGoal}
+                        onChange={(e) => setFitnessGoal(e.target.value as FitnessGoalType)}
+                        className="sys-input rounded-lg px-3 py-2 text-sm"
+                      >
+                        <option value="cut">Giảm mỡ giữ cơ (Cut)</option>
+                        <option value="recomp">Tăng cơ giảm mỡ (Recomp)</option>
+                        <option value="bulk">Tăng cơ tối đa (Bulk)</option>
+                      </select>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="currentVolumeTier" className="text-xs font-semibold text-[var(--sys-text)]">
+                        Volume đang tập hiện tại (set/nhóm cơ/tuần)
+                      </label>
+                      <select
+                        id="currentVolumeTier"
+                        value={currentVolumeTier}
+                        onChange={(e) => setCurrentVolumeTier(e.target.value as VolumeHistoryOption)}
+                        className="sys-input rounded-lg px-3 py-2 text-sm"
+                      >
+                        <option value="low">Thấp (&lt; 8 set — khởi điểm MEV thấp)</option>
+                        <option value="moderate">Trung bình (8–14 set — MEV chuẩn)</option>
+                        <option value="high">Cao (&gt; 14 set — tiệm cận MAV)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="mb-1.5 text-xs font-semibold text-[var(--sys-text)]">
+                      Chọn tối đa 3 nhóm cơ ưu tiên phát triển (đẩy lên MAV/MRV):
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {FITNESS_MUSCLE_OPTIONS.map((m) => {
+                        const active = priorityMuscles.includes(m);
+                        return (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => togglePriorityMuscle(m, 3)}
+                            className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                              active
+                                ? 'border-[var(--sys-accent)] bg-[var(--sys-accent-soft)] text-[var(--sys-accent)]'
+                                : 'border-[var(--sys-border)] bg-[var(--sys-surface)] text-[var(--sys-text-muted)]'
+                            }`}
+                          >
+                            {m}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--sys-text)]">
+                    <input
+                      type="checkbox"
+                      checked={familiarWithRir}
+                      onChange={(e) => setFamiliarWithRir(e.target.checked)}
+                      className="h-4 w-4 accent-[var(--sys-accent)]"
+                    />
+                    Tôi đã quen ước lượng thang độ nặng RIR (Reps in Reserve)
                   </label>
-                  <input
-                    id="fitnessTestPr"
-                    type="text"
-                    value={fitnessTestPr}
-                    onChange={(e) => setFitnessTestPr(e.target.value)}
-                    placeholder="Ví dụ: Bật xa 245cm hoặc Pull-up 15 rep"
-                    className="sys-input rounded-lg px-3 py-2.5 text-sm"
-                  />
+                </div>
+              )}
+
+              {desiredClass === 'STRENGTH_POWER' && (
+                <div className="space-y-3 rounded-xl border border-[var(--sys-accent)]/35 bg-[var(--sys-surface-muted)] p-3.5">
+                  <p className="font-hud text-sm font-bold text-[var(--sys-accent)]">
+                    Thiết lập Westside Barbell (Conjugate) × RTS (RPE)
+                  </p>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="squatWeak" className="text-xs font-semibold text-[var(--sys-text)]">
+                        Điểm yếu Squat (chọn bài ME)
+                      </label>
+                      <select
+                        id="squatWeak"
+                        value={squatWeakpoint}
+                        onChange={(e) => setSquatWeakpoint(e.target.value)}
+                        className="sys-input rounded-lg px-2.5 py-2 text-xs"
+                      >
+                        {SQUAT_WEAKPOINTS.map((w) => (
+                          <option key={w} value={w}>{w}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="benchWeak" className="text-xs font-semibold text-[var(--sys-text)]">
+                        Điểm yếu Bench (chọn bài ME)
+                      </label>
+                      <select
+                        id="benchWeak"
+                        value={benchWeakpoint}
+                        onChange={(e) => setBenchWeakpoint(e.target.value)}
+                        className="sys-input rounded-lg px-2.5 py-2 text-xs"
+                      >
+                        {BENCH_WEAKPOINTS.map((w) => (
+                          <option key={w} value={w}>{w}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="deadliftWeak" className="text-xs font-semibold text-[var(--sys-text)]">
+                        Điểm yếu Deadlift (chọn bài ME)
+                      </label>
+                      <select
+                        id="deadliftWeak"
+                        value={deadliftWeakpoint}
+                        onChange={(e) => setDeadliftWeakpoint(e.target.value)}
+                        className="sys-input rounded-lg px-2.5 py-2 text-xs"
+                      >
+                        {DEADLIFT_WEAKPOINTS.map((w) => (
+                          <option key={w} value={w}>{w}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="mb-1.5 text-xs font-semibold text-[var(--sys-text)]">
+                      Dụng cụ hỗ trợ / biến thể sẵn có:
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {STRENGTH_GEAR_OPTIONS.map((g) => {
+                        const active = strengthGear.includes(g);
+                        return (
+                          <button
+                            key={g}
+                            type="button"
+                            onClick={() => toggleStrengthGear(g)}
+                            className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                              active
+                                ? 'border-[var(--sys-accent)] bg-[var(--sys-accent-soft)] text-[var(--sys-accent)]'
+                                : 'border-[var(--sys-border)] bg-[var(--sys-surface)] text-[var(--sys-text-muted)]'
+                            }`}
+                          >
+                            {g}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="fitnessTestPr" className="text-xs font-semibold text-[var(--sys-text)]">
+                        Bài test thể lực (Fitness Test — nếu đã test)
+                      </label>
+                      <input
+                        id="fitnessTestPr"
+                        type="text"
+                        value={fitnessTestPr}
+                        onChange={(e) => setFitnessTestPr(e.target.value)}
+                        placeholder="VD: Bật xa 245cm / Pull-up 15 rep"
+                        className="sys-input rounded-lg px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="targetMeetNote" className="text-xs font-semibold text-[var(--sys-text)]">
+                        Lịch thi đấu / Ngày test PR dự kiến
+                      </label>
+                      <input
+                        id="targetMeetNote"
+                        type="text"
+                        value={targetMeetNote}
+                        onChange={(e) => setTargetMeetNote(e.target.value)}
+                        placeholder="VD: Giải Powerlifting tháng 4 hoặc cuối tuần 16"
+                        className="sys-input rounded-lg px-3 py-2 text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {desiredClass === 'HYBRID' && (
+                <div className="space-y-3 rounded-xl border border-[var(--sys-accent)]/35 bg-[var(--sys-surface-muted)] p-3.5">
+                  <p className="font-hud text-sm font-bold text-[var(--sys-accent)]">
+                    Thiết lập Concurrent Powerbuilding (RTS Big 3 × RP Hạ trần MRV)
+                  </p>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="hybridBias" className="text-xs font-semibold text-[var(--sys-text)]">
+                        Tỷ lệ ưu tiên Sức mạnh / Hình thể
+                      </label>
+                      <select
+                        id="hybridBias"
+                        value={hybridBias}
+                        onChange={(e) => setHybridBias(e.target.value as HybridSplitBias)}
+                        className="sys-input rounded-lg px-3 py-2 text-sm"
+                      >
+                        <option value="strength_60">Nghiêng Sức mạnh (60% Big 3 / 40% Hình thể)</option>
+                        <option value="balanced_50">Cân bằng (50% Big 3 / 50% Hình thể)</option>
+                        <option value="physique_60">Nghiêng Hình thể (40% Big 3 / 60% Hình thể)</option>
+                      </select>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="hybridFocusLift" className="text-xs font-semibold text-[var(--sys-text)]">
+                        Bài chính Big 3 muốn ưu tiên cải thiện
+                      </label>
+                      <select
+                        id="hybridFocusLift"
+                        value={hybridFocusLift}
+                        onChange={(e) => setHybridFocusLift(e.target.value)}
+                        className="sys-input rounded-lg px-3 py-2 text-sm"
+                      >
+                        <option value="Cả 3 bài Big 3 (Squat/Bench/Deadlift)">Cả 3 bài Big 3 đồng đều</option>
+                        <option value="Squat">Ưu tiên Squat</option>
+                        <option value="Bench Press">Ưu tiên Bench Press</option>
+                        <option value="Deadlift">Ưu tiên Deadlift</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="mb-1.5 text-xs font-semibold text-[var(--sys-text)]">
+                      Chọn tối đa 2 nhóm cơ thẩm mỹ muốn nhấn mạnh (giữ quỹ hồi phục cho Big 3):
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {FITNESS_MUSCLE_OPTIONS.map((m) => {
+                        const active = priorityMuscles.includes(m);
+                        return (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => togglePriorityMuscle(m, 2)}
+                            className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                              active
+                                ? 'border-[var(--sys-accent)] bg-[var(--sys-accent-soft)] text-[var(--sys-accent)]'
+                                : 'border-[var(--sys-border)] bg-[var(--sys-surface)] text-[var(--sys-text-muted)]'
+                            }`}
+                          >
+                            {m}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               )}
 
@@ -668,19 +1069,52 @@ export default function OnboardingSetupPage() {
                 Bước 4: Tiền sử chấn thương &amp; tạo tài khoản
               </h2>
 
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-2">
                 <label htmlFor="injuryHistory" className="flex items-center gap-1.5 text-xs font-semibold text-[var(--sys-text)]">
                   <ShieldAlert className="h-3.5 w-3.5 text-[var(--sys-amber)]" aria-hidden="true" />
-                  Tiền sử chấn thương hoặc lưu ý khớp
+                  Vùng khớp cần lưu ý / Tiền sử chấn thương (để chọn bài thay thế an toàn)
                 </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {INJURY_QUICK_TAGS.map((tag) => {
+                    const active = injuryTags.includes(tag);
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => toggleInjuryTag(tag)}
+                        className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                          active
+                            ? tag === 'Không có'
+                              ? 'border-[var(--sys-green)] bg-emerald-500/15 text-[var(--sys-green)]'
+                              : 'border-[var(--sys-amber)] bg-amber-500/15 text-[var(--sys-amber)]'
+                            : 'border-[var(--sys-border)] bg-[var(--sys-surface-muted)] text-[var(--sys-text-muted)]'
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    );
+                  })}
+                </div>
                 <textarea
                   id="injuryHistory"
                   rows={2}
                   value={injuryHistory}
                   onChange={(e) => setInjuryHistory(e.target.value)}
-                  placeholder="Ví dụ: Đau nhẹ lưng dưới L4-L5, hạn chế vai trái (để trống nếu không có)"
+                  placeholder="Ghi chú thêm nếu có: VD đau nhẹ lưng dưới L4-L5, hạn chế biên độ vai trái..."
                   className="sys-input rounded-lg px-3 py-2 text-sm"
                 />
+              </div>
+
+              <div className="rounded-xl border border-[var(--sys-border-strong)] bg-[var(--sys-surface-muted)] p-3 text-xs text-[var(--sys-text)]">
+                <p className="font-hud font-bold text-[var(--sys-accent)]">
+                  Tóm tắt thông số lập trình gửi Coach
+                </p>
+                <p className="mt-1">
+                  <strong>{CLASS_METADATA[desiredClass].name}</strong> • {CLASS_METADATA[desiredClass].philosophy}
+                </p>
+                <p className="mt-0.5 text-[var(--sys-text-muted)]">
+                  {trainingDays} buổi/tuần ({DURATION_LABELS[sessionDuration]}) • {EQUIPMENT_LABELS[gymEquipment]} • Hồi phục nền: {RECOVERY_LABELS[recoveryBaseline]}
+                </p>
               </div>
 
               <div className="flex flex-col gap-1">

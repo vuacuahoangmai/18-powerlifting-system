@@ -46,8 +46,15 @@ export interface GenerateWeekInput {
     exercises: PreviousExerciseSummary[];
   }>;
   latestHealthScore: number | null;
+  latestReadinessScore?: number | null;
   phaseTemplateDays?: TemplateDayItem[] | null;
 }
+
+const PHILOSOPHY_LABELS: Record<ClassType, string> = {
+  FITNESS: 'RP Volume Landmarks (MEV → MAV → MRV)',
+  STRENGTH_POWER: 'Westside Conjugate × RTS (RPE Autoregulation)',
+  HYBRID: 'Concurrent Powerbuilding (RTS Big 3 × RP Capped MRV)',
+};
 
 function adjustRirLabel(intensity: string | null, delta: number): string | null {
   if (!intensity) return null;
@@ -100,11 +107,28 @@ export function generateNextWeekDraft(input: GenerateWeekInput): {
 
   const missedSessions = totalDays - completedDays;
   const vit = input.latestHealthScore;
+  const readiness =
+    typeof input.latestReadinessScore === 'number' && !Number.isNaN(input.latestReadinessScore)
+      ? input.latestReadinessScore
+      : null;
   const isPhaseTransition = input.previousPhaseName !== input.targetPhaseName;
+  const philosophyLabel = PHILOSOPHY_LABELS[input.classType];
 
-  // Determine overall rule engine directive
-  const fatigueAlert = (vit !== null && vit < 55) || missedSessions >= 2 || completionRate < 70;
-  const canProgress = !fatigueAlert && completionRate >= 85 && (vit === null || vit >= 75);
+  // Determine overall rule engine directive combining Vitality Score + Readiness (1-10)
+  const fatigueAlert =
+    (vit !== null && vit < 55) ||
+    (readiness !== null && readiness <= 4) ||
+    missedSessions >= 2 ||
+    completionRate < 70;
+  const severeFatigue =
+    (vit !== null && vit < 45) || (readiness !== null && readiness <= 3);
+  const canProgress =
+    !fatigueAlert &&
+    completionRate >= 85 &&
+    (vit === null || vit >= 75) &&
+    (readiness === null || readiness >= 7);
+
+  const readinessText = readiness !== null ? `${readiness}/10` : 'Chưa nhập';
 
   const suggestionItems: ProgressionSuggestionItem[] = [];
 
@@ -156,19 +180,27 @@ export function generateNextWeekDraft(input: GenerateWeekInput): {
       days,
       suggestion: {
         status: fatigueAlert ? 'FATIGUE_ALERT' : 'PHASE_TRANSITION',
+        philosophy_label: philosophyLabel,
         headline: fatigueAlert
-          ? `[FATIGUE ALERT] Chuyển Phase ${input.targetPhaseName} kèm cảnh báo mỏi (VIT ${vit ?? 'N/A'})`
+          ? `[FATIGUE ALERT] Chuyển Phase ${input.targetPhaseName} kèm cảnh báo mỏi (VIT ${vit ?? 'N/A'} · Sẵn sàng ${readinessText})`
           : `[CHUYỂN PHASE] Khởi tạo ${input.targetPhaseName} từ Template chuẩn`,
-        summary: `Bước từ ${input.previousPhaseName} → ${input.targetPhaseName}. Tỷ lệ hoàn thành tuần trước: ${completionRate}%, VIT: ${vit ?? 'Chưa check-in'}.`,
+        summary: `[${philosophyLabel}] Bước từ ${input.previousPhaseName} → ${input.targetPhaseName}. Hoàn thành tuần trước: ${completionRate}%, VIT: ${vit ?? 'Chưa check-in'}, Sẵn sàng: ${readinessText}.`,
         completion_rate: completionRate,
         latest_vit: vit,
+        latest_readiness: readiness,
         fatigue_alert: fatigueAlert,
         items: suggestionItems,
       },
     };
   }
 
-  // Otherwise clone previous week and apply deterministic progression rules
+  // Otherwise clone previous week and apply philosophy-specific deterministic progression rules
+  const fitnessMaxSetsPerExercise =
+    input.targetPhaseName === 'Higher Volume Hypertrophy' || input.targetPhaseName === 'Super Pump'
+      ? 5
+      : 4;
+  const hybridHypertrophyMaxSets = 4; // 80-85% of Fitness MRV to protect Big 3 CNS recovery
+
   const days: TemplateDayItem[] = input.previousDays.map((day) => ({
     day_index: day.day_index,
     title: day.title,
@@ -178,38 +210,110 @@ export function generateNextWeekDraft(input: GenerateWeekInput): {
       let nextReps = ex.target_reps;
       let nextIntensity = ex.target_intensity;
       let nextSets = ex.target_sets;
-      let rationale = 'Giữ nguyên mức tạ để ổn định kỹ thuật.';
+      let rationale = 'Giữ nguyên mức tạ và số set để ổn định kỹ thuật.';
+
+      const isPrimaryLift = ex.is_main_quest || isBarbellMainLift(ex.exercise_name);
 
       if (fatigueAlert) {
-        if (baseWeight && baseWeight > 0) {
-          nextWeight = Math.max(2.5, roundToNearest25(baseWeight * 0.925));
-        }
-        if (!ex.is_main_quest && ex.target_sets > 2) {
-          nextSets = ex.target_sets - 1;
-        }
-        rationale = '[FATIGUE ALERT] Giảm ~7.5% tạ / cắt 1 set bổ trợ do VIT thấp hoặc thiếu buổi.';
-      } else if (canProgress) {
-        if (baseWeight && baseWeight > 0 && (ex.is_main_quest || isBarbellMainLift(ex.exercise_name))) {
-          const bumped = roundToNearest25(baseWeight * 1.025);
-          nextWeight = bumped > baseWeight ? bumped : baseWeight + 2.5;
-          rationale = 'Hoàn thành tốt & VIT ≥ 75 → Đề xuất tăng +2.5kg (+2.5%).';
-        } else if (ex.metric_type === 'RIR') {
-          const adjustedRir = adjustRirLabel(ex.target_intensity, -1);
-          if (adjustedRir && adjustedRir !== ex.target_intensity) {
-            nextIntensity = adjustedRir;
-            rationale = 'Đủ chỉ tiêu & VIT ≥ 75 → Siết thêm 1 RIR.';
+        if (input.classType === 'FITNESS') {
+          // RP: pull volume back toward MEV/MV and ease RIR first
+          if (ex.target_sets > 2) {
+            nextSets = ex.target_sets - 1;
+          }
+          const easedRir = adjustRirLabel(ex.target_intensity, 1);
+          if (easedRir) nextIntensity = easedRir;
+          if (severeFatigue && baseWeight && baseWeight > 0) {
+            nextWeight = Math.max(2.5, roundToNearest25(baseWeight * 0.95));
+            rationale = '[RP FATIGUE] Kéo volume về gần MEV (-1 set, +1 RIR) và hạ 5% tạ do phục hồi thấp.';
           } else {
-            nextReps = bumpRepRange(ex.target_reps, 1);
-            rationale = 'Đủ chỉ tiêu & VIT ≥ 75 → Tăng +1 rep mỗi set.';
+            rationale = '[RP FATIGUE] Cắt 1 set về gần MEV và nới +1 RIR để giải tỏa mỏi tích tụ.';
+          }
+        } else if (input.classType === 'HYBRID') {
+          // Concurrent Powerbuilding: cut hypertrophy volume first to protect Big 3 CNS
+          if (!isPrimaryLift && ex.target_sets > 2) {
+            nextSets = ex.target_sets - 1;
+            const easedRir = adjustRirLabel(ex.target_intensity, 1);
+            if (easedRir) nextIntensity = easedRir;
+            rationale = '[HYBRID FATIGUE] Cắt 1 set nhóm Hypertrophy trước để bảo vệ quỹ hồi phục cho Big 3.';
+          } else if (severeFatigue && baseWeight && baseWeight > 0) {
+            nextWeight = Math.max(2.5, roundToNearest25(baseWeight * 0.95));
+            rationale = '[HYBRID FATIGUE] Hạ 5% tạ bài chính do mỏi nặng (VIT/Sẵn sàng thấp).';
+          } else {
+            rationale = '[HYBRID FATIGUE] Giữ tải bài chính, ưu tiên giảm mệt mỏi ở phần bổ trợ.';
           }
         } else {
-          nextReps = bumpRepRange(ex.target_reps, 1);
-          rationale = 'Đủ chỉ tiêu & VIT ≥ 75 → Tăng +1 rep hoặc giữ chắc kỹ thuật.';
+          // STRENGTH_POWER (Westside × RTS): drop ME/main load ~7.5%, trim RE volume
+          if (baseWeight && baseWeight > 0) {
+            nextWeight = Math.max(2.5, roundToNearest25(baseWeight * 0.925));
+          }
+          if (!ex.is_main_quest && ex.target_sets > 2) {
+            nextSets = ex.target_sets - 1;
+          }
+          rationale = '[WESTSIDE × RTS FATIGUE] Hạ ~7.5% tạ (Top-set/Back-off) và cắt 1 set RE do VIT/Sẵn sàng thấp.';
+        }
+      } else if (canProgress) {
+        if (input.classType === 'FITNESS') {
+          // RP: MEV -> MAV -> MRV progression (add +1 set up to phase ceiling, then tighten RIR or add reps/weight)
+          if (ex.target_sets < fitnessMaxSetsPerExercise) {
+            nextSets = ex.target_sets + 1;
+            rationale = `[RP MEV→MAV→MRV] Phục hồi tốt → Tăng +1 set (tiến lên ${nextSets} set/bài).`;
+          } else {
+            const tighterRir = adjustRirLabel(ex.target_intensity, -1);
+            if (tighterRir && tighterRir !== ex.target_intensity) {
+              nextIntensity = tighterRir;
+              rationale = '[RP MAV/MRV] Đã đạt trần set pha hiện tại → Siết thêm 1 RIR.';
+            } else if (baseWeight && baseWeight > 0) {
+              const bumped = roundToNearest25(baseWeight * 1.025);
+              nextWeight = bumped > baseWeight ? bumped : baseWeight + 2.5;
+              rationale = '[RP DOUBLE PROGRESSION] Chạm trần volume & RIR → Tăng +2.5kg.';
+            } else {
+              nextReps = bumpRepRange(ex.target_reps, 1);
+              rationale = '[RP DOUBLE PROGRESSION] Tăng +1 rep mỗi set.';
+            }
+          }
+        } else if (input.classType === 'HYBRID') {
+          // Concurrent Powerbuilding: RTS load progression on Big 3 + RP capped volume on hypertrophy
+          if (isPrimaryLift && baseWeight && baseWeight > 0) {
+            const bumped = roundToNearest25(baseWeight * 1.025);
+            nextWeight = bumped > baseWeight ? bumped : baseWeight + 2.5;
+            rationale = '[HYBRID · RTS] Phục hồi tốt → Tăng +2.5kg (+2.5%) ở khung Big 3/Top-set.';
+          } else if (!isPrimaryLift && ex.target_sets < hybridHypertrophyMaxSets) {
+            nextSets = ex.target_sets + 1;
+            rationale = `[HYBRID · RP] Tăng +1 set bổ trợ (trần MRV rút gọn ${hybridHypertrophyMaxSets} set/bài).`;
+          } else {
+            const tighterRir = adjustRirLabel(ex.target_intensity, -1);
+            if (tighterRir && tighterRir !== ex.target_intensity) {
+              nextIntensity = tighterRir;
+              rationale = '[HYBRID · RP] Đạt trần set bổ trợ → Siết thêm 1 RIR.';
+            } else {
+              nextReps = bumpRepRange(ex.target_reps, 1);
+              rationale = '[HYBRID · RP] Tăng +1 rep mỗi set bổ trợ.';
+            }
+          }
+        } else {
+          // STRENGTH_POWER (Westside × RTS): progressive overload on ME/Main lifts, RIR/reps on RE
+          if (baseWeight && baseWeight > 0 && isPrimaryLift) {
+            const bumped = roundToNearest25(baseWeight * 1.025);
+            nextWeight = bumped > baseWeight ? bumped : baseWeight + 2.5;
+            rationale = '[WESTSIDE × RTS] VIT & Sẵn sàng tối ưu → Đề xuất tăng +2.5kg (+2.5%) cho Top-set/Back-off.';
+          } else if (ex.metric_type === 'RIR') {
+            const adjustedRir = adjustRirLabel(ex.target_intensity, -1);
+            if (adjustedRir && adjustedRir !== ex.target_intensity) {
+              nextIntensity = adjustedRir;
+              rationale = '[WESTSIDE RE] Đủ chỉ tiêu & phục hồi tốt → Siết thêm 1 RIR.';
+            } else {
+              nextReps = bumpRepRange(ex.target_reps, 1);
+              rationale = '[WESTSIDE RE] Đủ chỉ tiêu & phục hồi tốt → Tăng +1 rep mỗi set.';
+            }
+          } else {
+            nextReps = bumpRepRange(ex.target_reps, 1);
+            rationale = '[RTS] Tăng +1 rep hoặc giữ chắc kỹ thuật ở RPE mục tiêu.';
+          }
         }
       } else {
         rationale =
-          vit !== null && vit >= 55 && vit < 75
-            ? 'VIT 55–74: Giữ nguyên tạ để ổn định thích nghi.'
+          (vit !== null && vit >= 55 && vit < 75) || (readiness !== null && readiness >= 5 && readiness <= 6)
+            ? `Phục hồi mức trung bình (VIT ${vit ?? 'N/A'} · Sẵn sàng ${readinessText}): Giữ nguyên tải để ổn định.`
             : 'Chưa hoàn thành đủ khối lượng tuần trước: giữ nguyên tải.';
       }
 
@@ -240,23 +344,30 @@ export function generateNextWeekDraft(input: GenerateWeekInput): {
   }));
 
   let status: WeekSystemSuggestion['status'] = 'STABILIZE';
-  let headline = '[HỆ THỐNG] Duy trì tải ổn định';
+  let headline = `[HỆ THỐNG] Duy trì tải ổn định (${philosophyLabel})`;
   if (fatigueAlert) {
     status = 'FATIGUE_ALERT';
-    headline = '[FATIGUE ALERT] Cảnh báo quá tải — Đề xuất giảm tải & volume';
+    headline = `[FATIGUE ALERT] Cảnh báo quá tải — Giảm tải theo ${philosophyLabel}`;
   } else if (canProgress) {
     status = 'PROGRESSIVE_OVERLOAD';
-    headline = '[GỢI Ý TĂNG TIẾN] Sẵn sàng nâng tải +2.5% / +2.5kg';
+    headline =
+      input.classType === 'FITNESS'
+        ? '[RP · TĂNG TIẾN] Sẵn sàng nâng volume MEV → MAV → MRV'
+        : input.classType === 'HYBRID'
+          ? '[HYBRID · TĂNG TIẾN] Nâng tải Big 3 (RTS) & volume bổ trợ (RP)'
+          : '[WESTSIDE × RTS · TĂNG TIẾN] Sẵn sàng nâng tải +2.5% / +2.5kg';
   }
 
   return {
     days,
     suggestion: {
       status,
+      philosophy_label: philosophyLabel,
       headline,
-      summary: `Hoàn thành tuần trước: ${completionRate}% (${completedDays}/${totalDays} buổi) • Overall Health (VIT): ${vit ?? 'Chưa nộp'}.`,
+      summary: `[${philosophyLabel}] Hoàn thành: ${completionRate}% (${completedDays}/${totalDays} buổi) • VIT: ${vit ?? 'Chưa nộp'} • Sẵn sàng: ${readinessText}.`,
       completion_rate: completionRate,
       latest_vit: vit,
+      latest_readiness: readiness,
       fatigue_alert: fatigueAlert,
       items: suggestionItems,
     },

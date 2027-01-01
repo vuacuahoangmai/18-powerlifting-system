@@ -49,12 +49,33 @@ export interface ProgressionSuggestionItem {
 
 export interface WeekSystemSuggestion {
   status: 'PROGRESSIVE_OVERLOAD' | 'STABILIZE' | 'FATIGUE_ALERT' | 'PHASE_TRANSITION';
+  philosophy_label?: string;
   headline: string;
   summary: string;
   completion_rate: number;
   latest_vit: number | null;
+  latest_readiness?: number | null;
   fatigue_alert: boolean;
   items: ProgressionSuggestionItem[];
+}
+
+export type ExerciseEffortTier = 'ME' | 'DE' | 'RE' | 'HYPERTROPHY';
+
+export interface ExerciseLibraryItem {
+  id: string;
+  name: string;
+  muscle_group: string;
+  movement_pattern: string;
+  equipment: string;
+  effort_tier: ExerciseEffortTier;
+  suitable_classes: ClassType[];
+  is_big3: boolean;
+  default_metric: MetricType;
+  rp_mev_sets: number | null;
+  rp_mav_sets: number | null;
+  rp_mrv_sets: number | null;
+  substitutes: string[];
+  coach_cue: string | null;
 }
 
 export interface LeaderboardRow {

@@ -5,6 +5,7 @@ export interface ClassMeta {
   name: string;
   codename: string;
   rpgCodename: string;
+  philosophy: string;
   metricLabel: string;
   defaultMetric: MetricType;
   tagline: string;
@@ -19,6 +20,7 @@ export const CLASS_METADATA: Record<ClassType, ClassMeta> = {
     name: 'FITNESS',
     codename: 'Body & Lifestyle',
     rpgCodename: 'Aesthetic Striker',
+    philosophy: 'Renaissance Periodization (MEV → MAV → MRV)',
     metricLabel: 'RIR (Số rep dự trữ)',
     defaultMetric: 'RIR',
     tagline: 'Thuần ngoại hình & Tỷ lệ cơ bắp cân đối',
@@ -38,6 +40,7 @@ export const CLASS_METADATA: Record<ClassType, ClassMeta> = {
     name: 'STRENGTH_POWER',
     codename: 'Power & Performance',
     rpgCodename: 'Iron Vanguard',
+    philosophy: 'Westside Barbell (Conjugate) × RTS (Mike Tuchscherer)',
     metricLabel: 'RPE & %1RM (SBD) / RIR-RPE',
     defaultMetric: 'RPE_PCT',
     tagline: 'Cải thiện sức mạnh tổng quát Squat • Bench • Deadlift',
@@ -58,6 +61,7 @@ export const CLASS_METADATA: Record<ClassType, ClassMeta> = {
     name: 'HYBRID',
     codename: 'All-Round Athlete',
     rpgCodename: 'Shadow Monarch',
+    philosophy: 'Concurrent Powerbuilding (RTS Big 3 × RP Capped MRV)',
     metricLabel: 'RIR (Big 3 Frame + Hypertrophy)',
     defaultMetric: 'RIR',
     tagline: 'Cân bằng Sức mạnh Big 3 & Hình thể thẩm mỹ',
