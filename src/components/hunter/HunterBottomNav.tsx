@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useTheme } from '@/components/system-ui/ThemeProvider';
+import { useHunterNavigation } from '@/components/hunter/HunterNavigationShell';
 import { BRAND_NAME, PLATFORM_NAME, getSystemTerms } from '@/lib/copy/system-copy';
 
 const NAV_ITEMS = [
@@ -37,6 +38,7 @@ export function HunterMobileTopBar({
 }) {
   const router = useRouter();
   const { rpgMode } = useTheme();
+  const { startNavigation } = useHunterNavigation();
 
   async function handleSignOut() {
     const supabase = createClient();
@@ -48,7 +50,12 @@ export function HunterMobileTopBar({
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--sys-border)] bg-[var(--sys-nav-bg)] backdrop-blur-md lg:hidden">
       <div className="mx-auto flex items-center justify-between gap-2 px-3.5 py-2.5">
-        <Link href="/" prefetch={true} className="flex min-w-0 items-center gap-2.5">
+        <Link
+          href="/"
+          prefetch={true}
+          onClick={() => startNavigation('/')}
+          className="flex min-w-0 items-center gap-2.5"
+        >
           <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--sys-border-strong)] bg-[var(--sys-accent-soft)] font-hud text-base font-extrabold text-[var(--sys-accent)]">
             18
           </span>
@@ -66,6 +73,7 @@ export function HunterMobileTopBar({
           <Link
             href="/quests"
             prefetch={true}
+            onClick={() => startNavigation('/quests')}
             aria-label={`Chuỗi ${streakDays} ngày`}
             className="inline-flex h-10 items-center gap-1 rounded-lg border border-[var(--sys-border)] bg-[var(--sys-surface-muted)] px-2 font-hud text-xs font-bold text-[var(--sys-accent-2)]"
           >
@@ -75,6 +83,7 @@ export function HunterMobileTopBar({
           <Link
             href="/profile"
             prefetch={true}
+            onClick={() => startNavigation('/profile')}
             aria-label="Cài đặt & Hồ sơ"
             className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--sys-border)] bg-[var(--sys-surface-muted)] text-[var(--sys-text)] hover:border-[var(--sys-accent)] hover:text-[var(--sys-accent)]"
           >
@@ -109,7 +118,7 @@ export function HunterResponsiveNav({
   const router = useRouter();
   const { rpgMode } = useTheme();
   const terms = getSystemTerms(rpgMode);
-  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const { navigatingTo, startNavigation } = useHunterNavigation();
 
   // Warm up all primary hunter tabs in router cache immediately after mount
   useEffect(() => {
@@ -121,12 +130,7 @@ export function HunterResponsiveNav({
     }
   }, [pathname, router]);
 
-  // Clear optimistic tab highlight once navigation completes
-  useEffect(() => {
-    setPendingHref(null);
-  }, [pathname]);
-
-  const effectivePath = pendingHref ?? pathname;
+  const effectivePath = navigatingTo ?? pathname;
 
   async function handleSignOut() {
     const supabase = createClient();
@@ -142,7 +146,12 @@ export function HunterResponsiveNav({
     >
       {/* Desktop Brand & Member Summary */}
       <div className="hidden lg:block lg:border-b lg:border-[var(--sys-border)] lg:pb-4">
-        <Link href="/" className="flex items-center gap-3">
+        <Link
+          href="/"
+          prefetch={true}
+          onClick={() => startNavigation('/')}
+          className="flex items-center gap-3"
+        >
           <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--sys-border-strong)] bg-[var(--sys-accent-soft)] font-hud text-lg font-extrabold text-[var(--sys-accent)]">
             18
           </span>
@@ -178,7 +187,7 @@ export function HunterResponsiveNav({
             item.href === '/'
               ? effectivePath === '/'
               : effectivePath.startsWith(item.href);
-          const isNavigatingTo = pendingHref === item.href && pathname !== item.href;
+          const isNavigatingTo = navigatingTo === item.href && pathname !== item.href;
           const navLabel =
             item.href === '/quests' && rpgMode ? 'Nhiệm vụ' : item.label;
 
@@ -187,9 +196,7 @@ export function HunterResponsiveNav({
               <Link
                 href={item.href}
                 prefetch={true}
-                onClick={() => {
-                  if (item.href !== pathname) setPendingHref(item.href);
-                }}
+                onClick={() => startNavigation(item.href)}
                 aria-current={active ? 'page' : undefined}
                 className={`flex min-h-11 flex-col items-center justify-center rounded-lg border px-1 py-1 text-center transition lg:flex-row lg:justify-start lg:gap-3 lg:px-3.5 lg:py-2.5 lg:text-left ${
                   active
@@ -213,9 +220,7 @@ export function HunterResponsiveNav({
           <Link
             href="/profile"
             prefetch={true}
-            onClick={() => {
-              if (!pathname.startsWith('/profile')) setPendingHref('/profile');
-            }}
+            onClick={() => startNavigation('/profile')}
             aria-current={effectivePath.startsWith('/profile') ? 'page' : undefined}
             className={`flex min-h-11 items-center gap-3 rounded-lg border px-3.5 py-2.5 transition ${
               effectivePath.startsWith('/profile')

@@ -4,9 +4,9 @@ import { requireAuthProfile } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import {
   HunterMobileTopBar,
-  HunterResponsiveNav,
   PendingAwakeningCard,
 } from '@/components/hunter/HunterBottomNav';
+import { HunterNavigationShell } from '@/components/hunter/HunterNavigationShell';
 import { ThemeSyncMount } from '@/components/system-ui/ThemeProvider';
 import type { ThemePreference } from '@/lib/types/domain';
 
@@ -58,24 +58,16 @@ export default async function HunterLayout({
   }
 
   return (
-    <div className="min-h-dvh flex flex-col lg:flex-row">
+    <>
       <ThemeSyncMount serverTheme={serverTheme} serverRpgMode={serverRpgMode} />
-      <HunterMobileTopBar
-        fullName={displayName}
-        rank={profile.current_rank}
-        streakDays={streakDays}
-      />
-      <HunterResponsiveNav
+      <HunterNavigationShell
         fullName={displayName}
         rank={profile.current_rank}
         level={profile.current_level}
         streakDays={streakDays}
-      />
-      <div className="min-w-0 flex-1">
-        <main className="mx-auto w-full max-w-7xl px-3.5 pt-4 pb-24 sm:px-6 lg:px-8 lg:py-6">
-          {children}
-        </main>
-      </div>
-    </div>
+      >
+        {children}
+      </HunterNavigationShell>
+    </>
   );
 }
