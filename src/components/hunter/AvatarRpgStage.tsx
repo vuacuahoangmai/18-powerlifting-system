@@ -99,13 +99,13 @@ export function AvatarRpgStage({
   });
 
   // Uniform pixel-to-stage face scale so long hair / high buns never shrink the face
-  const refHeadPx = state.gender === 'male' ? 300 : 292;
-  const baseHeadHeightPct = state.gender === 'male' ? 15.2 : 14.6;
+  const refHeadPx = state.gender === 'male' ? 300 : 290;
+  const baseHeadHeightPct = state.gender === 'male' ? 15.2 : 17.4;
   const headHeightPct = baseHeadHeightPct * (headAsset.height / refHeadPx);
   const headWidthPct = headHeightPct * (headAsset.width / headAsset.height) * (756 / 268);
   // Snap true skin-neck anchor (neckXRatio, neckYRatio) directly onto the body's neck top
-  const neckOverlapPct = state.gender === 'male' ? 4.2 : 4.7;
-  const xNudgePct = -1.6;
+  const neckOverlapPct = state.gender === 'male' ? 4.2 : 4.0;
+  const xNudgePct = state.gender === 'male' ? -1.6 : -1.3;
   const headLeftPct = bodyAsset.neckXRatio * 100 - headAsset.neckXRatio * headWidthPct + xNudgePct;
   const headTopPct = bodyAsset.neckYRatio * 100 - headAsset.neckYRatio * headHeightPct + neckOverlapPct;
 
@@ -169,13 +169,13 @@ export function AvatarRpgStage({
             >
               {/* Headless Body Layer */}
               <img
-                src={`${bodyAsset.file}?v=skin7`}
+                src={`${bodyAsset.file}?v=skin8`}
                 alt={`${state.gender === 'male' ? 'Nam' : 'Nữ'} ${bodyAsset.label}`}
                 className="pointer-events-none h-full w-full select-none object-contain"
               />
               {/* Transparent PNG Head Snapped & Blended onto Neck */}
               <img
-                src={`${headAsset.file}?v=skin7`}
+                src={`${headAsset.file}?v=skin8`}
                 alt={headAsset.label}
                 className="pointer-events-none absolute select-none object-contain"
                 style={{
@@ -266,7 +266,7 @@ export function AvatarRpgStage({
                     }`}
                   >
                     <img
-                      src={`${h.file}?v=skin7`}
+                      src={`${h.file}?v=skin8`}
                       alt={h.label}
                       className="h-12 w-12 object-contain"
                     />
