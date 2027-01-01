@@ -36,7 +36,7 @@ export const viewport: Viewport = {
   ],
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var k="the18-theme";var t=localStorage.getItem(k)||localStorage.getItem("18pl-theme");if(t!=="miami_vice"&&t!=="system_dark"&&t!=="system_light"){t="system_light";}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="color-scheme"]');if(m){m.content=t==="system_light"?"light":"dark";}}catch(e){document.documentElement.dataset.theme="system_light";}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var k="the18-theme";var t=localStorage.getItem(k)||localStorage.getItem("18pl-theme");if(t!=="miami_vice"&&t!=="system_dark"&&t!=="system_light"){t="miami_vice";}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="color-scheme"]');if(m){m.content=t==="system_light"?"light":"dark";}}catch(e){document.documentElement.dataset.theme="miami_vice";}})();`;
 
 export default function RootLayout({
   children,
@@ -46,12 +46,12 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
-      data-theme="system_light"
+      data-theme="miami_vice"
       suppressHydrationWarning
       className={`${barlowCondensed.variable} ${beVietnamPro.variable} h-full antialiased`}
     >
       <head>
-        <meta name="color-scheme" content="light dark" />
+        <meta name="color-scheme" content="dark light" />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col">

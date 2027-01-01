@@ -14,6 +14,8 @@ import {
 } from '../gamification-engine.ts';
 import { calculateE1RM, generateNextWeekDraft } from '../progression-engine.ts';
 import { buildGoalsNoteWithIntake, parseGoalsNoteAndIntake } from '../onboarding-intake.ts';
+import { EXERCISE_CATALOG, findExerciseByName, getExercisesForClass } from '../exercise-catalog.ts';
+import { getTrackDailyQuests } from '../daily-quests-catalog.ts';
 
 test('Macro skeleton matches 16-week phases for all 3 classes', () => {
   const fitness = buildMacroSkeleton('FITNESS');
@@ -316,4 +318,16 @@ test('Onboarding intake formatter & parser preserves track-specific programming 
   const parsedSp = parseGoalsNoteAndIntake(spNote);
   assert.equal(parsedSp.goalText, null);
   assert.equal(parsedSp.intakeLines.some((l) => l.includes('Yếu ở đáy')), true);
+});
+
+test('Exercise catalog & track-specific daily quests cover all 3 training philosophies', () => {
+  assert.equal(EXERCISE_CATALOG.length, 32);
+  assert.equal(getExercisesForClass('FITNESS').length > 10, true);
+  assert.equal(getExercisesForClass('STRENGTH_POWER').some((e) => e.effort_tier === 'DE'), true);
+  assert.equal(getExercisesForClass('HYBRID').some((e) => e.is_big3), true);
+  assert.equal(findExerciseByName('Competition Squat')?.effort_tier, 'ME');
+
+  assert.equal(getTrackDailyQuests('FITNESS').length, 4);
+  assert.equal(getTrackDailyQuests('STRENGTH_POWER').length, 4);
+  assert.equal(getTrackDailyQuests('HYBRID').length, 4);
 });

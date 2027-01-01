@@ -116,10 +116,6 @@ export default function OnboardingSetupPage() {
 
   function handleSelectClass(cid: ClassType) {
     setDesiredClass(cid);
-    if (cid === 'FITNESS' && !hasCustomThemePick) {
-      setThemeChoice('system_light');
-      void setTheme('system_light');
-    }
     if (cid === 'HYBRID' && priorityMuscles.length > 2) {
       setPriorityMuscles(priorityMuscles.slice(0, 2));
     }

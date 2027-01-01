@@ -15,16 +15,9 @@ export const THEME_OPTIONS: Array<{
   swatches: [string, string, string];
 }> = [
   {
-    id: 'system_light',
-    shortLabel: 'Sáng gọn gàng',
-    label: 'Sáng gọn gàng (System Light)',
-    subtitle: 'Giao diện sáng, sạch, chữ đậm tương phản cao — khuyên dùng cho đa số học viên',
-    swatches: ['#F3F5F9', '#0284C7', '#0F172A'],
-  },
-  {
     id: 'miami_vice',
     shortLabel: 'Tối hiệu suất',
-    label: 'Tối hiệu suất (Miami Vice)',
+    label: 'Tối hiệu suất (Miami Vice — Mặc định)',
     subtitle: 'Nền tối sâu tương phản cao — Cyan & Magenta nổi bật khi tập trong phòng gym',
     swatches: ['#070612', '#00F0FF', '#FF2A85'],
   },
@@ -34,6 +27,13 @@ export const THEME_OPTIONS: Array<{
     label: 'Tối cổ điển (The System Dark)',
     subtitle: 'Giao diện tối xanh lạnh chuẩn hiệu suất',
     swatches: ['#04070F', '#00E5FF', '#3B82F6'],
+  },
+  {
+    id: 'system_light',
+    shortLabel: 'Sáng gọn gàng',
+    label: 'Sáng gọn gàng (System Light)',
+    subtitle: 'Giao diện sáng, sạch, chữ đậm tương phản cao cho ban ngày',
+    swatches: ['#F3F5F9', '#0284C7', '#0F172A'],
   },
 ];
 
@@ -59,7 +59,7 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: 'system_light',
+  theme: 'miami_vice',
   setTheme: async () => {},
   rpgMode: false,
   setRpgMode: async () => {},
@@ -96,7 +96,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         // Ignore storage restrictions
       }
     }
-    return 'system_light';
+    return 'miami_vice';
   });
 
   const [rpgMode, setRpgModeState] = useState<boolean>(() => {

@@ -6,6 +6,7 @@ import { Plus, Save, Trash2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useSystemToast } from '@/components/system-ui/SystemToastProvider';
 import { getPhasesForClass } from '@/lib/engine/macro-skeleton';
+import { findExerciseByName, getExercisesForClass } from '@/lib/engine/exercise-catalog';
 import type { ClassType, MetricType, TemplateDayItem } from '@/lib/types/domain';
 import type { Database } from '@/lib/types/supabase';
 import { ClassBadge, SystemPanel } from '@/components/system-ui/SystemPrimitives';
@@ -263,6 +264,15 @@ export function TemplateLibraryClient({
             </div>
 
             <div className="space-y-3">
+              <datalist id="the18-exercise-catalog">
+                {getExercisesForClass(classType).map((entry) => (
+                  <option
+                    key={entry.name}
+                    value={entry.name}
+                    label={`${entry.effort_tier} · ${entry.muscle_group} · RP ${entry.rp_mev_sets}–${entry.rp_mrv_sets} sets`}
+                  />
+                ))}
+              </datalist>
               <div className="flex items-center justify-between">
                 <span className="font-hud text-xs font-bold uppercase text-slate-300">
                   Cấu trúc buổi tập ({daysJson.length} ngày)
@@ -316,22 +326,38 @@ export function TemplateLibraryClient({
                       className="grid grid-cols-1 gap-2 rounded border border-slate-800/80 bg-[#091122]/60 p-2 md:grid-cols-12"
                     >
                       <input
+                        list="the18-exercise-catalog"
                         value={ex.exercise_name}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          const nextName = e.target.value;
+                          const matched = findExerciseByName(nextName);
                           setDaysJson((prev) =>
                             prev.map((d, i) =>
                               i === dIdx
                                 ? {
                                     ...d,
                                     exercises: d.exercises.map((item, j) =>
-                                      j === eIdx ? { ...item, exercise_name: e.target.value } : item
+                                      j === eIdx
+                                        ? {
+                                            ...item,
+                                            exercise_name: nextName,
+                                            ...(matched
+                                              ? {
+                                                  metric_type: matched.default_metric,
+                                                  is_main_quest:
+                                                    matched.is_big3 || matched.effort_tier === 'ME',
+                                                  coach_cue: item.coach_cue || matched.coach_cue,
+                                                }
+                                              : {}),
+                                          }
+                                        : item
                                     ),
                                   }
                                 : d
                             )
-                          )
-                        }
-                        placeholder="Tên bài tập"
+                          );
+                        }}
+                        placeholder="Chọn từ thư viện 32 bài hoặc nhập tên"
                         className="rounded border border-slate-700 bg-[#04070F] px-2 py-1 text-xs text-white md:col-span-3"
                       />
                       <select
