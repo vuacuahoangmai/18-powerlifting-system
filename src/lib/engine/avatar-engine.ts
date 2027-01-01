@@ -16,6 +16,7 @@ export interface HeadAsset {
   width: number;
   height: number;
   neckXRatio: number;
+  neckYRatio: number;
 }
 
 export interface AvatarGearItem {
@@ -54,28 +55,28 @@ export const AVATAR_BODIES: Record<AvatarGender, BodyTierAsset[]> = {
 
 export const AVATAR_HEADS: Record<AvatarGender, HeadAsset[]> = {
   male: [
-    { id: 1, label: 'Vuốt dựng 18', file: '/avatars/male_head_1.png', width: 224, height: 298, neckXRatio: 0.567 },
-    { id: 2, label: 'Kính tri thức', file: '/avatars/male_head_2.png', width: 191, height: 281, neckXRatio: 0.539 },
-    { id: 3, label: 'Húi cua gọn', file: '/avatars/male_head_3.png', width: 176, height: 274, neckXRatio: 0.510 },
-    { id: 4, label: 'Man-bun', file: '/avatars/male_head_4.png', width: 208, height: 298, neckXRatio: 0.493 },
-    { id: 5, label: 'Tóc Layer', file: '/avatars/male_head_5.png', width: 212, height: 284, neckXRatio: 0.509 },
-    { id: 6, label: 'Chiến binh', file: '/avatars/male_head_6.png', width: 201, height: 287, neckXRatio: 0.560 },
-    { id: 7, label: 'Tóc xoăn', file: '/avatars/male_head_7.png', width: 184, height: 286, neckXRatio: 0.532 },
-    { id: 8, label: 'Tự tin', file: '/avatars/male_head_8.png', width: 184, height: 281, neckXRatio: 0.533 },
-    { id: 9, label: 'Undercut', file: '/avatars/male_head_9.png', width: 238, height: 285, neckXRatio: 0.402 },
-    { id: 10, label: 'Mắt thép S', file: '/avatars/male_head_10.png', width: 220, height: 295, neckXRatio: 0.509 },
+    { id: 1, label: 'Vuốt dựng 18', file: '/avatars/male_head_1.png', width: 224, height: 298, neckXRatio: 0.626, neckYRatio: 0.936 },
+    { id: 2, label: 'Kính tri thức', file: '/avatars/male_head_2.png', width: 191, height: 281, neckXRatio: 0.607, neckYRatio: 0.932 },
+    { id: 3, label: 'Húi cua gọn', file: '/avatars/male_head_3.png', width: 176, height: 274, neckXRatio: 0.586, neckYRatio: 0.931 },
+    { id: 4, label: 'Man-bun', file: '/avatars/male_head_4.png', width: 208, height: 298, neckXRatio: 0.561, neckYRatio: 0.936 },
+    { id: 5, label: 'Tóc Layer', file: '/avatars/male_head_5.png', width: 212, height: 284, neckXRatio: 0.580, neckYRatio: 0.933 },
+    { id: 6, label: 'Chiến binh', file: '/avatars/male_head_6.png', width: 201, height: 287, neckXRatio: 0.623, neckYRatio: 0.934 },
+    { id: 7, label: 'Tóc xoăn', file: '/avatars/male_head_7.png', width: 184, height: 286, neckXRatio: 0.590, neckYRatio: 0.934 },
+    { id: 8, label: 'Tự tin', file: '/avatars/male_head_8.png', width: 184, height: 281, neckXRatio: 0.600, neckYRatio: 0.932 },
+    { id: 9, label: 'Undercut', file: '/avatars/male_head_9.png', width: 238, height: 285, neckXRatio: 0.442, neckYRatio: 0.933 },
+    { id: 10, label: 'Mắt thép S', file: '/avatars/male_head_10.png', width: 220, height: 295, neckXRatio: 0.583, neckYRatio: 0.936 },
   ],
   female: [
-    { id: 1, label: 'Đuôi ngựa', file: '/avatars/female_head_1.png', width: 244, height: 303, neckXRatio: 0.397 },
-    { id: 2, label: 'Bob cá tính', file: '/avatars/female_head_2.png', width: 216, height: 274, neckXRatio: 0.493 },
-    { id: 3, label: 'Tóc thẳng', file: '/avatars/female_head_3.png', width: 203, height: 275, neckXRatio: 0.501 },
-    { id: 4, label: 'Kính thanh lịch', file: '/avatars/female_head_4.png', width: 185, height: 272, neckXRatio: 0.496 },
-    { id: 5, label: 'Búi cao', file: '/avatars/female_head_5.png', width: 205, height: 308, neckXRatio: 0.514 },
-    { id: 6, label: 'Xoăn sóng', file: '/avatars/female_head_6.png', width: 245, height: 281, neckXRatio: 0.567 },
-    { id: 7, label: 'Tết thể thao', file: '/avatars/female_head_7.png', width: 242, height: 336, neckXRatio: 0.575 },
-    { id: 8, label: 'Mái bay', file: '/avatars/female_head_8.png', width: 205, height: 273, neckXRatio: 0.443 },
-    { id: 9, label: 'Buộc nửa', file: '/avatars/female_head_9.png', width: 216, height: 343, neckXRatio: 0.421 },
-    { id: 10, label: 'Ánh mắt S', file: '/avatars/female_head_10.png', width: 239, height: 287, neckXRatio: 0.468 },
+    { id: 1, label: 'Đuôi ngựa', file: '/avatars/female_head_1.png', width: 244, height: 303, neckXRatio: 0.565, neckYRatio: 0.917 },
+    { id: 2, label: 'Bob cá tính', file: '/avatars/female_head_2.png', width: 216, height: 274, neckXRatio: 0.457, neckYRatio: 0.931 },
+    { id: 3, label: 'Tóc thẳng', file: '/avatars/female_head_3.png', width: 203, height: 275, neckXRatio: 0.515, neckYRatio: 0.916 },
+    { id: 4, label: 'Kính thanh lịch', file: '/avatars/female_head_4.png', width: 185, height: 272, neckXRatio: 0.447, neckYRatio: 0.930 },
+    { id: 5, label: 'Búi cao', file: '/avatars/female_head_5.png', width: 205, height: 308, neckXRatio: 0.477, neckYRatio: 0.938 },
+    { id: 6, label: 'Xoăn sóng', file: '/avatars/female_head_6.png', width: 245, height: 281, neckXRatio: 0.519, neckYRatio: 0.918 },
+    { id: 7, label: 'Tết thể thao', file: '/avatars/female_head_7.png', width: 242, height: 336, neckXRatio: 0.566, neckYRatio: 0.756 },
+    { id: 8, label: 'Mái bay', file: '/avatars/female_head_8.png', width: 205, height: 273, neckXRatio: 0.462, neckYRatio: 0.930 },
+    { id: 9, label: 'Buộc nửa', file: '/avatars/female_head_9.png', width: 216, height: 343, neckXRatio: 0.539, neckYRatio: 0.796 },
+    { id: 10, label: 'Ánh mắt S', file: '/avatars/female_head_10.png', width: 239, height: 287, neckXRatio: 0.433, neckYRatio: 0.934 },
   ],
 };
 

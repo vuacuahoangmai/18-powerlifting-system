@@ -98,12 +98,14 @@ export function AvatarRpgStage({
     spentGold: state.spentGold,
   });
 
-  // Natural anatomical head-to-body ratio (~15% of full figure height including pedestal)
-  const headHeightPct = state.gender === 'male' ? 15.6 : 14.9;
+  // Uniform pixel-to-stage face scale so long hair / high buns never shrink the face
+  const refHeadPx = state.gender === 'male' ? 280 : 276;
+  const baseHeadHeightPct = state.gender === 'male' ? 15.0 : 14.2;
+  const headHeightPct = baseHeadHeightPct * (headAsset.height / refHeadPx);
   const headWidthPct = headHeightPct * (headAsset.width / headAsset.height) * (756 / 268);
-  // Nudge slightly left (-1.8%) and lower (+5.2%) so the head's neck fully covers the body's neck cut
-  const headLeftPct = bodyAsset.neckXRatio * 100 - headAsset.neckXRatio * headWidthPct - 1.8;
-  const headTopPct = bodyAsset.neckYRatio * 100 - headHeightPct + 5.2;
+  // Snap true skin-neck anchor (neckXRatio, neckYRatio) directly onto the body's neck top
+  const headLeftPct = bodyAsset.neckXRatio * 100 - headAsset.neckXRatio * headWidthPct;
+  const headTopPct = bodyAsset.neckYRatio * 100 - headAsset.neckYRatio * headHeightPct + 3.2;
 
   function handleSelectGear(gearId: string, cost: number) {
     if (state.ownedGearIds.includes(gearId)) {
