@@ -104,8 +104,8 @@ export function AvatarRpgStage({
   const headHeightPct = baseHeadHeightPct * (headAsset.height / refHeadPx);
   const headWidthPct = headHeightPct * (headAsset.width / headAsset.height) * (756 / 268);
   // Snap true skin-neck anchor (neckXRatio, neckYRatio) directly onto the body's neck top
-  const neckOverlapPct = state.gender === 'male' ? 4.2 : 4.4;
-  const xNudgePct = state.gender === 'male' ? -1.6 : 0;
+  const neckOverlapPct = state.gender === 'male' ? 4.2 : 4.7;
+  const xNudgePct = -1.6;
   const headLeftPct = bodyAsset.neckXRatio * 100 - headAsset.neckXRatio * headWidthPct + xNudgePct;
   const headTopPct = bodyAsset.neckYRatio * 100 - headAsset.neckYRatio * headHeightPct + neckOverlapPct;
 
@@ -169,13 +169,13 @@ export function AvatarRpgStage({
             >
               {/* Headless Body Layer */}
               <img
-                src={`${bodyAsset.file}?v=skin6`}
+                src={`${bodyAsset.file}?v=skin7`}
                 alt={`${state.gender === 'male' ? 'Nam' : 'Nữ'} ${bodyAsset.label}`}
                 className="pointer-events-none h-full w-full select-none object-contain"
               />
               {/* Transparent PNG Head Snapped & Blended onto Neck */}
               <img
-                src={`${headAsset.file}?v=skin6`}
+                src={`${headAsset.file}?v=skin7`}
                 alt={headAsset.label}
                 className="pointer-events-none absolute select-none object-contain"
                 style={{
@@ -266,7 +266,7 @@ export function AvatarRpgStage({
                     }`}
                   >
                     <img
-                      src={`${h.file}?v=skin6`}
+                      src={`${h.file}?v=skin7`}
                       alt={h.label}
                       className="h-12 w-12 object-contain"
                     />
