@@ -99,13 +99,14 @@ export function AvatarRpgStage({
   });
 
   // Uniform pixel-to-stage face scale so long hair / high buns never shrink the face
-  const refHeadPx = state.gender === 'male' ? 280 : 276;
-  const baseHeadHeightPct = state.gender === 'male' ? 15.0 : 14.2;
+  const refHeadPx = state.gender === 'male' ? 300 : 292;
+  const baseHeadHeightPct = state.gender === 'male' ? 15.2 : 14.6;
   const headHeightPct = baseHeadHeightPct * (headAsset.height / refHeadPx);
   const headWidthPct = headHeightPct * (headAsset.width / headAsset.height) * (756 / 268);
   // Snap true skin-neck anchor (neckXRatio, neckYRatio) directly onto the body's neck top
+  const neckOverlapPct = state.gender === 'male' ? 3.8 : 4.4;
   const headLeftPct = bodyAsset.neckXRatio * 100 - headAsset.neckXRatio * headWidthPct;
-  const headTopPct = bodyAsset.neckYRatio * 100 - headAsset.neckYRatio * headHeightPct + 3.2;
+  const headTopPct = bodyAsset.neckYRatio * 100 - headAsset.neckYRatio * headHeightPct + neckOverlapPct;
 
   function handleSelectGear(gearId: string, cost: number) {
     if (state.ownedGearIds.includes(gearId)) {
@@ -167,13 +168,13 @@ export function AvatarRpgStage({
             >
               {/* Headless Body Layer */}
               <img
-                src={`${bodyAsset.file}?v=skin4`}
+                src={`${bodyAsset.file}?v=skin5`}
                 alt={`${state.gender === 'male' ? 'Nam' : 'Nữ'} ${bodyAsset.label}`}
                 className="pointer-events-none h-full w-full select-none object-contain"
               />
               {/* Transparent PNG Head Snapped & Blended onto Neck */}
               <img
-                src={`${headAsset.file}?v=skin4`}
+                src={`${headAsset.file}?v=skin5`}
                 alt={headAsset.label}
                 className="pointer-events-none absolute select-none object-contain"
                 style={{
@@ -181,7 +182,6 @@ export function AvatarRpgStage({
                   top: `${headTopPct}%`,
                   width: `${headWidthPct}%`,
                   height: `${headHeightPct}%`,
-                  filter: 'contrast(1.04) saturate(1.08)',
                 }}
               />
             </div>
@@ -265,7 +265,7 @@ export function AvatarRpgStage({
                     }`}
                   >
                     <img
-                      src={`${h.file}?v=skin4`}
+                      src={`${h.file}?v=skin5`}
                       alt={h.label}
                       className="h-12 w-12 object-contain"
                     />
