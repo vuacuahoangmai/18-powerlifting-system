@@ -179,8 +179,6 @@ export function AvatarRpgStage({
                   top: `${headTopPct}%`,
                   width: `${headWidthPct}%`,
                   height: `${headHeightPct}%`,
-                  WebkitMaskImage: 'linear-gradient(to bottom, #000 0%, #000 72%, transparent 94%)',
-                  maskImage: 'linear-gradient(to bottom, #000 0%, #000 72%, transparent 94%)',
                 }}
               />
             </div>
