@@ -99,11 +99,11 @@ export function AvatarRpgStage({
   });
 
   // Natural anatomical head-to-body ratio (~15% of full figure height including pedestal)
-  const headHeightPct = state.gender === 'male' ? 15.2 : 14.6;
+  const headHeightPct = state.gender === 'male' ? 15.6 : 14.9;
   const headWidthPct = headHeightPct * (headAsset.width / headAsset.height) * (756 / 268);
-  const headLeftPct = bodyAsset.neckXRatio * 100 - headAsset.neckXRatio * headWidthPct;
-  // Overlap neck cleanly and feather bottom edge so no cut line shows
-  const headTopPct = bodyAsset.neckYRatio * 100 - headHeightPct + 4.3;
+  // Nudge slightly left (-1.8%) and lower (+5.2%) so the head's neck fully covers the body's neck cut
+  const headLeftPct = bodyAsset.neckXRatio * 100 - headAsset.neckXRatio * headWidthPct - 1.8;
+  const headTopPct = bodyAsset.neckYRatio * 100 - headHeightPct + 5.2;
 
   function handleSelectGear(gearId: string, cost: number) {
     if (state.ownedGearIds.includes(gearId)) {
@@ -179,8 +179,8 @@ export function AvatarRpgStage({
                   top: `${headTopPct}%`,
                   width: `${headWidthPct}%`,
                   height: `${headHeightPct}%`,
-                  WebkitMaskImage: 'linear-gradient(to bottom, #000 0%, #000 78%, transparent 97%)',
-                  maskImage: 'linear-gradient(to bottom, #000 0%, #000 78%, transparent 97%)',
+                  WebkitMaskImage: 'linear-gradient(to bottom, #000 0%, #000 72%, transparent 94%)',
+                  maskImage: 'linear-gradient(to bottom, #000 0%, #000 72%, transparent 94%)',
                 }}
               />
             </div>
