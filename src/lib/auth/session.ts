@@ -1,14 +1,15 @@
+import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import type { Database } from '@/lib/types/supabase';
 
 export type ProfileRow = Database['public']['Tables']['profiles']['Row'];
 
-export async function getOptionalAuthProfile(): Promise<{
+export const getOptionalAuthProfile = cache(async (): Promise<{
   userId: string;
   email: string | null;
   profile: ProfileRow | null;
-} | null> {
+} | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
 
@@ -30,7 +31,7 @@ export async function getOptionalAuthProfile(): Promise<{
     email,
     profile: profile ?? null,
   };
-}
+});
 
 export async function requireAuthProfile(): Promise<{
   userId: string;

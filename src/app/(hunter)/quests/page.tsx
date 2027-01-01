@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Circle, Dumbbell } from 'lucide-react';
 import { requireAuthProfile } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
-import { fetchHunterOverview } from '@/lib/data/hunter-queries';
+import { fetchHunterQuestsPageData } from '@/lib/data/hunter-queries';
 import { METRIC_TOOLTIPS, getSystemTerms } from '@/lib/copy/system-copy';
 import { DailyQuestChecklist, SystemQuestList } from '@/components/hunter/QuestChecklists';
 import {
@@ -17,28 +17,13 @@ export default async function HunterQuestsPage() {
   const supabase = await createClient();
   const terms = getSystemTerms(Boolean(profile.rpg_mode));
 
-  const [overview, weeksRes] = await Promise.all([
-    fetchHunterOverview(supabase, profile.id),
-    supabase
-      .from('program_cycles')
-      .select('id')
-      .eq('hunter_id', profile.id)
-      .eq('status', 'active')
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-      .then(async ({ data: cycle }) => {
-        if (!cycle) return { data: [] };
-        return supabase
-          .from('program_weeks')
-          .select('*, workouts(*, workout_exercises(id))')
-          .eq('cycle_id', cycle.id)
-          .in('status', ['published', 'completed'])
-          .order('week_number', { ascending: false });
-      }),
-  ]);
-
-  const visibleWeeks = weeksRes.data ?? [];
+  const {
+    visibleWeeks,
+    dailyQuests,
+    dailyMinRequired,
+    streakDays,
+    systemQuests,
+  } = await fetchHunterQuestsPageData(supabase, profile);
 
   return (
     <div className="space-y-5">
@@ -142,11 +127,11 @@ export default async function HunterQuestsPage() {
         {/* Habit & Challenge Sidebar Column */}
         <div className="space-y-5 lg:col-span-5">
           <DailyQuestChecklist
-            initialQuests={overview.dailyQuests}
-            initialMinRequired={overview.dailyMinRequired}
-            streakDays={overview.streakDays}
+            initialQuests={dailyQuests}
+            initialMinRequired={dailyMinRequired}
+            streakDays={streakDays}
           />
-          <SystemQuestList initialQuests={overview.systemQuests} />
+          <SystemQuestList initialQuests={systemQuests} />
         </div>
       </div>
     </div>

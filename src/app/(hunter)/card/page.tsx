@@ -13,25 +13,11 @@ import type { RankCode } from '@/lib/types/domain';
 export default async function HunterCardPage() {
   const { profile } = await requireAuthProfile();
   const supabase = await createClient();
-  const overview = await fetchHunterOverview(supabase, profile.id);
+  const overview = await fetchHunterOverview(supabase, profile.id, profile);
 
   const monthLabel = getVnMonthKey();
-
-  let workoutsDone = 0;
-  let workoutsTotal = 0;
-  if (overview.activeCycle) {
-    const accessibleIds = overview.weeks
-      .filter((w) => w.status === 'published' || w.status === 'completed')
-      .map((w) => w.id);
-    if (accessibleIds.length > 0) {
-      const { data: wks } = await supabase
-        .from('workouts')
-        .select('is_completed')
-        .in('program_week_id', accessibleIds);
-      workoutsTotal = wks?.length ?? 0;
-      workoutsDone = (wks ?? []).filter((w) => w.is_completed).length;
-    }
-  }
+  const workoutsDone = overview.accessibleWorkoutsSummary.done;
+  const workoutsTotal = overview.accessibleWorkoutsSummary.total;
 
   const checkinsAsc = overview.checkins.slice().reverse();
   const startBw = checkinsAsc[0]

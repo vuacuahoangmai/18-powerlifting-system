@@ -69,6 +69,10 @@ export interface HunterOverviewData {
     unlocked_at: string;
   }>;
   recentXp: Database['public']['Tables']['xp_ledger']['Row'][];
+  accessibleWorkoutsSummary: {
+    done: number;
+    total: number;
+  };
   leaderboardPosition: {
     rank: number;
     total: number;
@@ -77,21 +81,48 @@ export interface HunterOverviewData {
   } | null;
 }
 
+type ProfileSummaryInput = Pick<
+  Database['public']['Tables']['profiles']['Row'],
+  | 'id'
+  | 'class_type'
+  | 'discipline_rate'
+  | 'streak_days'
+  | 'starting_bodyweight_kg'
+  | 'focus_measurement_cm'
+  | 'focus_measurement_label'
+  | 'fitness_test_pr'
+>;
+
 export async function fetchHunterOverview(
   supabase: SupabaseClient<Database>,
-  hunterId: string
+  hunterId: string,
+  existingProfile?: ProfileSummaryInput
 ): Promise<HunterOverviewData> {
   const vnToday = getVnDateIso();
   const vnMonthKey = getVnMonthKey();
 
-  const [profileRes, onboardingRes, cyclesRes] = await Promise.all([
-    supabase
-      .from('profiles')
-      .select(
-        'class_type, discipline_rate, streak_days, starting_bodyweight_kg, focus_measurement_cm, focus_measurement_label, fitness_test_pr'
-      )
-      .eq('id', hunterId)
-      .maybeSingle(),
+  // Wave 1: Fire all hunter-scoped queries in parallel (zero waterfall)
+  const [
+    profileRes,
+    onboardingRes,
+    cyclesRes,
+    logsRes,
+    titlesRes,
+    xpRes,
+    lbRes,
+    dailyQuestsRes,
+    dailyLogsRes,
+    systemCompletionsRes,
+  ] = await Promise.all([
+    existingProfile
+      ? Promise.resolve({ data: existingProfile })
+      : supabase
+          .from('profiles')
+          .select(
+            'id, class_type, discipline_rate, streak_days, starting_bodyweight_kg, focus_measurement_cm, focus_measurement_label, fitness_test_pr'
+          )
+          .eq('id', hunterId)
+          .maybeSingle(),
     supabase
       .from('onboarding_submissions')
       .select(
@@ -108,96 +139,6 @@ export async function fetchHunterOverview(
       .eq('status', 'active')
       .order('created_at', { ascending: false })
       .limit(1),
-  ]);
-
-  const profileRow = profileRes.data;
-  const onboarding = onboardingRes.data;
-  const activeCycle = cyclesRes.data?.[0] ?? null;
-  const effectiveClass = (activeCycle?.class_type ??
-    profileRow?.class_type ??
-    onboarding?.desired_class ??
-    'HYBRID') as ClassType;
-
-  const macroWeeks = Array.isArray(activeCycle?.macro_structure_json)
-    ? (activeCycle.macro_structure_json as unknown as MacroWeek[])
-    : [];
-
-  let weeks: Database['public']['Tables']['program_weeks']['Row'][] = [];
-  let currentWeek: Database['public']['Tables']['program_weeks']['Row'] | null = null;
-  let allAccessibleWorkouts: Array<{
-    id: string;
-    program_week_id: string;
-    day_index: number;
-    title: string;
-    is_completed: boolean;
-    completed_at: string | null;
-    created_at: string;
-    exercises: Array<{ id: string; target_sets: number }>;
-  }> = [];
-
-  if (activeCycle) {
-    const { data: weekRows } = await supabase
-      .from('program_weeks')
-      .select('*')
-      .eq('cycle_id', activeCycle.id)
-      .order('week_number', { ascending: true });
-
-    weeks = weekRows ?? [];
-
-    currentWeek =
-      weeks.find((w) => w.status === 'published') ??
-      weeks.slice().reverse().find((w) => w.status === 'completed') ??
-      weeks.find((w) => w.status === 'draft') ??
-      weeks[0] ??
-      null;
-
-    const accessibleWeekIds = weeks
-      .filter((w) => w.status === 'published' || w.status === 'completed')
-      .map((w) => w.id);
-
-    if (accessibleWeekIds.length > 0) {
-      const { data: workoutRows } = await supabase
-        .from('workouts')
-        .select('id, program_week_id, day_index, title, is_completed, completed_at, created_at, workout_exercises(id, target_sets)')
-        .in('program_week_id', accessibleWeekIds)
-        .order('day_index', { ascending: true });
-
-      allAccessibleWorkouts = (workoutRows ?? []).map((w) => ({
-        id: w.id,
-        program_week_id: w.program_week_id,
-        day_index: w.day_index,
-        title: w.title,
-        is_completed: w.is_completed,
-        completed_at: w.completed_at,
-        created_at: w.created_at,
-        exercises: Array.isArray(w.workout_exercises)
-          ? w.workout_exercises.map((e) => ({
-              id: e.id,
-              target_sets: Number(e.target_sets) || 0,
-            }))
-          : [],
-      }));
-    }
-  }
-
-  const [
-    checkinsRes,
-    logsRes,
-    titlesRes,
-    xpRes,
-    lbRes,
-    dailyQuestsRes,
-    dailyLogsRes,
-    systemQuestsRes,
-    systemCompletionsRes,
-  ] = await Promise.all([
-    activeCycle
-      ? supabase
-          .from('weekly_checkins')
-          .select('*')
-          .eq('cycle_id', activeCycle.id)
-          .order('week_number', { ascending: false })
-      : Promise.resolve({ data: [] as Database['public']['Tables']['weekly_checkins']['Row'][] }),
     supabase
       .from('exercise_logs')
       .select(
@@ -231,17 +172,115 @@ export async function fetchHunterOverview(
       .eq('quest_date', vnToday)
       .eq('is_completed', true),
     supabase
+      .from('system_quest_completions')
+      .select('system_quest_id, note')
+      .eq('hunter_id', hunterId),
+  ]);
+
+  const profileRow = profileRes.data;
+  const onboarding = onboardingRes.data;
+  const activeCycle = cyclesRes.data?.[0] ?? null;
+  const effectiveClass = (activeCycle?.class_type ??
+    profileRow?.class_type ??
+    onboarding?.desired_class ??
+    'HYBRID') as ClassType;
+
+  const macroWeeks = Array.isArray(activeCycle?.macro_structure_json)
+    ? (activeCycle.macro_structure_json as unknown as MacroWeek[])
+    : [];
+
+  // Wave 2: Fire cycle- & class-dependent queries in parallel (nested weeks+workouts in 1 query)
+  const [weeksWithWorkoutsRes, checkinsRes, systemQuestsRes] = await Promise.all([
+    activeCycle
+      ? supabase
+          .from('program_weeks')
+          .select(
+            '*, workouts(id, program_week_id, day_index, title, is_completed, completed_at, created_at, workout_exercises(id, target_sets))'
+          )
+          .eq('cycle_id', activeCycle.id)
+          .order('week_number', { ascending: true })
+      : Promise.resolve({ data: [] as Array<Record<string, unknown>> }),
+    activeCycle
+      ? supabase
+          .from('weekly_checkins')
+          .select('*')
+          .eq('cycle_id', activeCycle.id)
+          .order('week_number', { ascending: false })
+      : Promise.resolve({
+          data: [] as Database['public']['Tables']['weekly_checkins']['Row'][],
+        }),
+    supabase
       .from('system_quests')
       .select('*')
       .eq('class_type', effectiveClass)
       .eq('is_active', true)
       .order('created_at', { ascending: false })
       .limit(10),
-    supabase
-      .from('system_quest_completions')
-      .select('system_quest_id, note')
-      .eq('hunter_id', hunterId),
   ]);
+
+  type RawWeekWithWorkouts = Database['public']['Tables']['program_weeks']['Row'] & {
+    workouts?: Array<{
+      id: string;
+      program_week_id: string;
+      day_index: number;
+      title: string;
+      is_completed: boolean;
+      completed_at: string | null;
+      created_at: string;
+      workout_exercises?: Array<{ id: string; target_sets: number }>;
+    }>;
+  };
+
+  const rawWeeks = (weeksWithWorkoutsRes.data ?? []) as RawWeekWithWorkouts[];
+  const weeks: Database['public']['Tables']['program_weeks']['Row'][] = rawWeeks.map(
+    (wk) => {
+      const { workouts: _ignore, ...weekOnly } = wk;
+      void _ignore;
+      return weekOnly;
+    }
+  );
+
+  const currentWeek: Database['public']['Tables']['program_weeks']['Row'] | null =
+    weeks.find((w) => w.status === 'published') ??
+    weeks.slice().reverse().find((w) => w.status === 'completed') ??
+    weeks.find((w) => w.status === 'draft') ??
+    weeks[0] ??
+    null;
+
+  const allAccessibleWorkouts: Array<{
+    id: string;
+    program_week_id: string;
+    day_index: number;
+    title: string;
+    is_completed: boolean;
+    completed_at: string | null;
+    created_at: string;
+    exercises: Array<{ id: string; target_sets: number }>;
+  }> = [];
+
+  for (const wk of rawWeeks) {
+    if (wk.status !== 'published' && wk.status !== 'completed') continue;
+    const wkWorkouts = Array.isArray(wk.workouts)
+      ? wk.workouts.slice().sort((a, b) => a.day_index - b.day_index)
+      : [];
+    for (const w of wkWorkouts) {
+      allAccessibleWorkouts.push({
+        id: w.id,
+        program_week_id: w.program_week_id,
+        day_index: w.day_index,
+        title: w.title,
+        is_completed: w.is_completed,
+        completed_at: w.completed_at,
+        created_at: w.created_at,
+        exercises: Array.isArray(w.workout_exercises)
+          ? w.workout_exercises.map((e) => ({
+              id: e.id,
+              target_sets: Number(e.target_sets) || 0,
+            }))
+          : [],
+      });
+    }
+  }
 
   const checkins = checkinsRes.data ?? [];
   const latestCheckin = checkins[0] ?? null;
@@ -549,6 +588,10 @@ export async function fetchHunterOverview(
     telemetryPoints,
     unlockedTitles,
     recentXp: xpRes.data ?? [],
+    accessibleWorkoutsSummary: {
+      done: allAccessibleWorkouts.filter((w) => w.is_completed).length,
+      total: allAccessibleWorkouts.length,
+    },
     leaderboardPosition: selfLb
       ? {
           rank: Number(selfLb.rank_position),
@@ -557,6 +600,97 @@ export async function fetchHunterOverview(
           monthKey: vnMonthKey,
         }
       : null,
+  };
+}
+
+export async function fetchHunterQuestsPageData(
+  supabase: SupabaseClient<Database>,
+  profile: Pick<
+    Database['public']['Tables']['profiles']['Row'],
+    'id' | 'class_type' | 'streak_days'
+  >
+) {
+  const vnToday = getVnDateIso();
+  const effectiveClass = (profile.class_type || 'HYBRID') as ClassType;
+
+  const [cycleRes, dailyQuestsRes, dailyLogsRes, systemQuestsRes, systemCompletionsRes] =
+    await Promise.all([
+      supabase
+        .from('program_cycles')
+        .select('id, class_type')
+        .eq('hunter_id', profile.id)
+        .eq('status', 'active')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from('daily_quests')
+        .select('*')
+        .eq('is_active', true)
+        .or(`hunter_id.is.null,hunter_id.eq.${profile.id}`)
+        .order('sort_order', { ascending: true }),
+      supabase
+        .from('daily_quest_logs')
+        .select('daily_quest_id, is_completed')
+        .eq('hunter_id', profile.id)
+        .eq('quest_date', vnToday)
+        .eq('is_completed', true),
+      supabase
+        .from('system_quests')
+        .select('*')
+        .eq('class_type', effectiveClass)
+        .eq('is_active', true)
+        .order('created_at', { ascending: false })
+        .limit(10),
+      supabase
+        .from('system_quest_completions')
+        .select('system_quest_id, note')
+        .eq('hunter_id', profile.id),
+    ]);
+
+  const cycle = cycleRes.data;
+  const weeksRes = cycle
+    ? await supabase
+        .from('program_weeks')
+        .select('*, workouts(*, workout_exercises(id))')
+        .eq('cycle_id', cycle.id)
+        .in('status', ['published', 'completed'])
+        .order('week_number', { ascending: false })
+    : { data: [] };
+
+  const dailyDoneSet = new Set((dailyLogsRes.data ?? []).map((d) => d.daily_quest_id));
+  const dailyQuests: DailyQuestItem[] = (dailyQuestsRes.data ?? []).map((q) => ({
+    id: q.id,
+    title: q.title,
+    description: q.description,
+    target_label: q.target_label,
+    sort_order: q.sort_order,
+    is_completed: dailyDoneSet.has(q.id),
+  }));
+  const dailyMinRequired = Math.max(1, Math.min(3, dailyQuests.length));
+
+  const completionMap = new Map<string, string | null>();
+  for (const c of systemCompletionsRes.data ?? []) {
+    completionMap.set(c.system_quest_id, c.note);
+  }
+  const systemQuests: SystemQuestItem[] = (systemQuestsRes.data ?? []).map((sq) => ({
+    id: sq.id,
+    class_type: sq.class_type as ClassType,
+    title: sq.title,
+    description: sq.description,
+    xp_base: sq.xp_base,
+    week_number: sq.week_number,
+    due_date: sq.due_date,
+    is_completed: completionMap.has(sq.id),
+    completed_note: completionMap.get(sq.id) ?? null,
+  }));
+
+  return {
+    visibleWeeks: weeksRes.data ?? [],
+    dailyQuests,
+    dailyMinRequired,
+    streakDays: Number(profile.streak_days ?? 0),
+    systemQuests,
   };
 }
 

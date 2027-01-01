@@ -34,7 +34,7 @@ import type { RankCode } from '@/lib/types/domain';
 export default async function HunterOverviewPage() {
   const { profile } = await requireAuthProfile();
   const supabase = await createClient();
-  const overview = await fetchHunterOverview(supabase, profile.id);
+  const overview = await fetchHunterOverview(supabase, profile.id, profile);
 
   const rpgMode = Boolean(profile.rpg_mode);
   const terms = getSystemTerms(rpgMode);
