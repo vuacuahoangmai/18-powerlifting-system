@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Barlow_Condensed, Be_Vietnam_Pro } from 'next/font/google';
 import { SystemToastProvider } from '@/components/system-ui/SystemToastProvider';
+import { OfflineManager } from '@/components/system-ui/OfflineManager';
 import { ThemeProvider } from '@/components/system-ui/ThemeProvider';
 import { BRAND_NAME, PLATFORM_NAME } from '@/lib/copy/system-copy';
 import './globals.css';
@@ -20,6 +21,12 @@ const beVietnamPro = Be_Vietnam_Pro({
 export const metadata: Metadata = {
   title: `${PLATFORM_NAME} — ${BRAND_NAME}`,
   description: `Nền tảng huấn luyện trực tuyến chính thức của ${BRAND_NAME} — Theo dõi tiến độ tối giản, kỷ luật và hiệu suất bền vững.`,
+  manifest: '/manifest.json',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: PLATFORM_NAME,
+  },
   icons: {
     icon: '/icon.svg',
     apple: '/icon.svg',
@@ -56,7 +63,10 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
-          <SystemToastProvider>{children}</SystemToastProvider>
+          <SystemToastProvider>
+            {children}
+            <OfflineManager />
+          </SystemToastProvider>
         </ThemeProvider>
       </body>
     </html>

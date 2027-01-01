@@ -1,0 +1,18 @@
+{
+  "name": "The 18 System — 18 Training System",
+  "short_name": "The 18 System",
+  "description": "Nền tảng huấn luyện trực tuyến chính thức của 18 Training System — Theo dõi tập luyện ngoại tuyến trong phòng gym, RPG HUD và thuật toán tăng tiến.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070612",
+  "theme_color": "#070612",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

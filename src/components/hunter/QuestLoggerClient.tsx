@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, CheckCircle2, Dumbbell, Minus, Plus, Trophy } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -8,6 +8,12 @@ import { useSystemToast } from '@/components/system-ui/SystemToastProvider';
 import { useTheme } from '@/components/system-ui/ThemeProvider';
 import { METRIC_TOOLTIPS, getSystemTerms } from '@/lib/copy/system-copy';
 import { HelpToggletip, SystemPanel } from '@/components/system-ui/SystemPrimitives';
+import {
+  enqueueCompleteWorkout,
+  enqueueSetLog,
+  getOfflineQueue,
+  isLikelyNetworkError,
+} from '@/lib/offline/offline-queue';
 
 export interface QuestSetLog {
   set_number: number;
@@ -110,6 +116,49 @@ export function QuestLoggerClient({
     return initial;
   });
 
+  // Restore any locally queued offline sets/completion for this workout
+  useEffect(() => {
+    const queued = getOfflineQueue();
+    if (queued.length === 0) return;
+    let hasCompletion = false;
+    const setUpdates: Record<string, Partial<SetInputState>> = {};
+    for (const item of queued) {
+      if (
+        item.type === 'record_exercise_set' &&
+        item.payload.workout_id === workoutId
+      ) {
+        const key = `${item.payload.workout_exercise_id}:${item.payload.set_number}`;
+        setUpdates[key] = {
+          weight: String(item.payload.weight),
+          reps: String(item.payload.reps),
+          rirRpe: item.payload.rir_rpe !== null ? String(item.payload.rir_rpe) : '',
+          saved: true,
+          saving: false,
+        };
+      } else if (
+        item.type === 'complete_workout_quest' &&
+        item.payload.workout_id === workoutId
+      ) {
+        hasCompletion = true;
+      }
+    }
+
+    if (Object.keys(setUpdates).length > 0) {
+      setInputs((prev) => {
+        const next = { ...prev };
+        for (const [k, patch] of Object.entries(setUpdates)) {
+          if (next[k]) {
+            next[k] = { ...next[k], ...patch };
+          }
+        }
+        return next;
+      });
+    }
+    if (hasCompletion) {
+      setIsCompleted(true);
+    }
+  }, [workoutId]);
+
   const totalSets = exercises.reduce((sum, ex) => sum + ex.target_sets, 0);
   const completedSets = Object.values(inputs).filter((v) => v.saved).length;
 
@@ -171,6 +220,9 @@ export function QuestLoggerClient({
     }));
 
     try {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        throw new Error('Failed to fetch (offline)');
+      }
       const supabase = createClient();
       const { data, error } = await supabase.rpc('record_exercise_set', {
         p_workout_exercise_id: ex.id,
@@ -203,6 +255,28 @@ export function QuestLoggerClient({
         tone: 'quest',
       });
     } catch (err: unknown) {
+      if (isLikelyNetworkError(err)) {
+        enqueueSetLog({
+          workout_id: workoutId,
+          workout_exercise_id: ex.id,
+          exercise_name: ex.exercise_name,
+          set_number: setNumber,
+          weight: weightVal,
+          reps: repsVal,
+          rir_rpe: rirVal,
+        });
+        setInputs((prev) => ({
+          ...prev,
+          [key]: { ...prev[key], saved: true, saving: false },
+        }));
+        pushToast({
+          title: '[ĐÃ LƯU NGOẠI TUYẾN]',
+          message: `${ex.exercise_name} — Hiệp ${setNumber} (${weightVal}kg × ${repsVal}) đã lưu vào máy, sẽ tự đồng bộ khi có mạng.`,
+          tone: 'info',
+        });
+        return;
+      }
+
       setInputs((prev) => ({
         ...prev,
         [key]: { ...prev[key], saving: false },
@@ -218,6 +292,9 @@ export function QuestLoggerClient({
   async function handleCompleteWorkout() {
     setCompletingWorkout(true);
     try {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        throw new Error('Failed to fetch (offline)');
+      }
       const supabase = createClient();
       const { data, error } = await supabase.rpc('complete_workout_quest', {
         p_workout_id: workoutId,
@@ -237,6 +314,19 @@ export function QuestLoggerClient({
       });
       router.refresh();
     } catch (err: unknown) {
+      if (isLikelyNetworkError(err)) {
+        enqueueCompleteWorkout({
+          workout_id: workoutId,
+          workout_title: workoutTitle,
+        });
+        setIsCompleted(true);
+        pushToast({
+          title: '[ĐÃ LƯU NGOẠI TUYẾN]',
+          message: `Đã lưu hoàn tất buổi ${workoutTitle} vào máy — sẽ tự đồng bộ EXP ngay khi có mạng.`,
+          tone: 'info',
+        });
+        return;
+      }
       pushToast({
         title: '[LƯU Ý]',
         message: err instanceof Error ? err.message : 'Lỗi hoàn thành buổi tập',
