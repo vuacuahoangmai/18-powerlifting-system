@@ -22,7 +22,7 @@ export default async function HunterLayout({
   }
 
   const displayName = profile.full_name || 'Thành viên';
-  const serverTheme = (profile.theme_preference || 'system_light') as ThemePreference;
+  const serverTheme = (profile.theme_preference || 'miami_vice') as ThemePreference;
   const serverRpgMode = Boolean(profile.rpg_mode);
   const streakDays = Number(profile.streak_days ?? 0);
 

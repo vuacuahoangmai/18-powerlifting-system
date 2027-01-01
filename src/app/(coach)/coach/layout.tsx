@@ -19,7 +19,7 @@ export default async function CoachLayout({
     .eq('status', 'pending');
 
   const role = profile.role as 'head_coach' | 'assistant_coach';
-  const serverTheme = (profile.theme_preference || 'system_light') as ThemePreference;
+  const serverTheme = (profile.theme_preference || 'miami_vice') as ThemePreference;
   const serverRpgMode = Boolean(profile.rpg_mode);
 
   return (

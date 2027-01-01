@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -29,7 +29,14 @@ export function CoachSidebar({
   const pathname = usePathname();
   const router = useRouter();
   const [copied, setCopied] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
   const { theme, setTheme } = useTheme();
+
+  useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
+
+  const effectivePath = pendingHref ?? pathname;
 
   async function handleCopyAwakening() {
     const url = `${window.location.origin}/awakening`;
@@ -119,13 +126,17 @@ export function CoachSidebar({
           {navLinks.map((item) => {
             const Icon = item.icon;
             const active = item.exact
-              ? pathname === item.href
-              : pathname.startsWith(item.href);
+              ? effectivePath === item.href
+              : effectivePath.startsWith(item.href);
 
             return (
               <li key={item.href} className="shrink-0">
                 <Link
                   href={item.href}
+                  prefetch={true}
+                  onClick={() => {
+                    if (item.href !== pathname) setPendingHref(item.href);
+                  }}
                   aria-current={active ? 'page' : undefined}
                   className={`flex min-h-11 items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm transition ${
                     active

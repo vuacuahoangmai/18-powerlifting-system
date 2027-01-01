@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -48,7 +48,7 @@ export function HunterMobileTopBar({
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--sys-border)] bg-[var(--sys-nav-bg)] backdrop-blur-md lg:hidden">
       <div className="mx-auto flex items-center justify-between gap-2 px-3.5 py-2.5">
-        <Link href="/" className="flex min-w-0 items-center gap-2.5">
+        <Link href="/" prefetch={true} className="flex min-w-0 items-center gap-2.5">
           <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--sys-border-strong)] bg-[var(--sys-accent-soft)] font-hud text-base font-extrabold text-[var(--sys-accent)]">
             18
           </span>
@@ -65,6 +65,7 @@ export function HunterMobileTopBar({
         <div className="flex shrink-0 items-center gap-1.5">
           <Link
             href="/quests"
+            prefetch={true}
             aria-label={`Chuỗi ${streakDays} ngày`}
             className="inline-flex h-10 items-center gap-1 rounded-lg border border-[var(--sys-border)] bg-[var(--sys-surface-muted)] px-2 font-hud text-xs font-bold text-[var(--sys-accent-2)]"
           >
@@ -73,6 +74,7 @@ export function HunterMobileTopBar({
           </Link>
           <Link
             href="/profile"
+            prefetch={true}
             aria-label="Cài đặt & Hồ sơ"
             className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--sys-border)] bg-[var(--sys-surface-muted)] text-[var(--sys-text)] hover:border-[var(--sys-accent)] hover:text-[var(--sys-accent)]"
           >
@@ -107,6 +109,24 @@ export function HunterResponsiveNav({
   const router = useRouter();
   const { rpgMode } = useTheme();
   const terms = getSystemTerms(rpgMode);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  // Warm up all primary hunter tabs in router cache immediately after mount
+  useEffect(() => {
+    const routes = ['/', '/quests', '/checkin', '/leaderboard', '/card', '/profile'];
+    for (const href of routes) {
+      if (href !== pathname) {
+        router.prefetch(href);
+      }
+    }
+  }, [pathname, router]);
+
+  // Clear optimistic tab highlight once navigation completes
+  useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
+
+  const effectivePath = pendingHref ?? pathname;
 
   async function handleSignOut() {
     const supabase = createClient();
@@ -155,7 +175,10 @@ export function HunterResponsiveNav({
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active =
-            item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+            item.href === '/'
+              ? effectivePath === '/'
+              : effectivePath.startsWith(item.href);
+          const isNavigatingTo = pendingHref === item.href && pathname !== item.href;
           const navLabel =
             item.href === '/quests' && rpgMode ? 'Nhiệm vụ' : item.label;
 
@@ -163,14 +186,21 @@ export function HunterResponsiveNav({
             <li key={item.href}>
               <Link
                 href={item.href}
+                prefetch={true}
+                onClick={() => {
+                  if (item.href !== pathname) setPendingHref(item.href);
+                }}
                 aria-current={active ? 'page' : undefined}
                 className={`flex min-h-11 flex-col items-center justify-center rounded-lg border px-1 py-1 text-center transition lg:flex-row lg:justify-start lg:gap-3 lg:px-3.5 lg:py-2.5 lg:text-left ${
                   active
                     ? 'border-[var(--sys-border-strong)] bg-[var(--sys-accent-soft)] text-[var(--sys-accent)] font-semibold'
                     : 'border-transparent text-[var(--sys-text-muted)] hover:bg-[var(--sys-surface-muted)] hover:text-[var(--sys-text-strong)]'
-                }`}
+                } ${isNavigatingTo ? 'opacity-80' : ''}`}
               >
-                <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <Icon
+                  className={`h-5 w-5 shrink-0 ${isNavigatingTo ? 'animate-pulse' : ''}`}
+                  aria-hidden="true"
+                />
                 <span className="mt-0.5 font-hud text-[11px] font-bold lg:mt-0 lg:text-sm">
                   {navLabel}
                 </span>
@@ -182,9 +212,13 @@ export function HunterResponsiveNav({
         <li className="hidden lg:block lg:mt-1">
           <Link
             href="/profile"
-            aria-current={pathname.startsWith('/profile') ? 'page' : undefined}
+            prefetch={true}
+            onClick={() => {
+              if (!pathname.startsWith('/profile')) setPendingHref('/profile');
+            }}
+            aria-current={effectivePath.startsWith('/profile') ? 'page' : undefined}
             className={`flex min-h-11 items-center gap-3 rounded-lg border px-3.5 py-2.5 transition ${
-              pathname.startsWith('/profile')
+              effectivePath.startsWith('/profile')
                 ? 'border-[var(--sys-border-strong)] bg-[var(--sys-accent-soft)] text-[var(--sys-accent)] font-semibold'
                 : 'border-transparent text-[var(--sys-text-muted)] hover:bg-[var(--sys-surface-muted)] hover:text-[var(--sys-text-strong)]'
             }`}
