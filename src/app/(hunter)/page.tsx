@@ -28,6 +28,7 @@ import {
 } from '@/components/system-ui/SystemPrimitives';
 import { DailyQuestChecklist, SystemQuestList } from '@/components/hunter/QuestChecklists';
 import { StatusTrendChart } from '@/components/hunter/StatusCharts';
+import { AvatarRpgStage } from '@/components/hunter/AvatarRpgStage';
 import type { RankCode } from '@/lib/types/domain';
 
 export default async function HunterOverviewPage() {
@@ -116,6 +117,22 @@ export default async function HunterOverviewPage() {
           </div>
         </div>
       </SystemPanel>
+
+      {/* Avatar RPG Stage & Gold Shop */}
+      <AvatarRpgStage
+        hunterId={profile.id}
+        initialGender={null}
+        level={progress.level}
+        totalXp={profile.current_xp}
+        streakDays={profile.streak_days ?? 0}
+        bodyweightKg={bw}
+        heightCm={null}
+        totalSbdKg={
+          overview.bestE1rm.squat +
+            overview.bestE1rm.bench +
+            overview.bestE1rm.deadlift || null
+        }
+      />
 
       {/* Main Responsive Grid: Left Metrics + Telemetry, Right 3 Training/Habit Modules */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">

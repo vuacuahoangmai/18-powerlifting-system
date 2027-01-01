@@ -16,6 +16,7 @@ import { calculateE1RM, generateNextWeekDraft } from '../progression-engine.ts';
 import { buildGoalsNoteWithIntake, parseGoalsNoteAndIntake } from '../onboarding-intake.ts';
 import { EXERCISE_CATALOG, findExerciseByName, getExercisesForClass } from '../exercise-catalog.ts';
 import { getTrackDailyQuests } from '../daily-quests-catalog.ts';
+import { calculateAvatarBodyTier, calculateGoldBalance } from '../avatar-engine.ts';
 
 test('Macro skeleton matches 16-week phases for all 3 classes', () => {
   const fitness = buildMacroSkeleton('FITNESS');
@@ -330,4 +331,9 @@ test('Exercise catalog & track-specific daily quests cover all 3 training philos
   assert.equal(getTrackDailyQuests('FITNESS').length, 4);
   assert.equal(getTrackDailyQuests('STRENGTH_POWER').length, 4);
   assert.equal(getTrackDailyQuests('HYBRID').length, 4);
+
+  assert.equal(calculateAvatarBodyTier({ level: 1, bodyweightKg: 70, totalSbdKg: 100 }), 1);
+  assert.equal(calculateAvatarBodyTier({ level: 10, bodyweightKg: 75, totalSbdKg: 260 }), 3);
+  assert.equal(calculateAvatarBodyTier({ level: 25, bodyweightKg: 80, totalSbdKg: 450 }), 5);
+  assert.equal(calculateGoldBalance({ totalXp: 1000, streakDays: 5, spentGold: 250 }), 550);
 });

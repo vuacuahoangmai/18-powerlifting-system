@@ -1,0 +1,230 @@
+{
+  "female_bodies" : [
+    {
+      "file" : "\/avatars\/female_body_tier1.png",
+      "height" : 756,
+      "neckXRatio" : 0.53800000000000003,
+      "neckYRatio" : 0.20100000000000001,
+      "tier" : 1,
+      "width" : 268
+    },
+    {
+      "file" : "\/avatars\/female_body_tier2.png",
+      "height" : 756,
+      "neckXRatio" : 0.52600000000000002,
+      "neckYRatio" : 0.19400000000000001,
+      "tier" : 2,
+      "width" : 268
+    },
+    {
+      "file" : "\/avatars\/female_body_tier3.png",
+      "height" : 756,
+      "neckXRatio" : 0.51300000000000001,
+      "neckYRatio" : 0.193,
+      "tier" : 3,
+      "width" : 268
+    },
+    {
+      "file" : "\/avatars\/female_body_tier4.png",
+      "height" : 756,
+      "neckXRatio" : 0.495,
+      "neckYRatio" : 0.192,
+      "tier" : 4,
+      "width" : 268
+    },
+    {
+      "file" : "\/avatars\/female_body_tier5.png",
+      "height" : 756,
+      "neckXRatio" : 0.47599999999999998,
+      "neckYRatio" : 0.188,
+      "tier" : 5,
+      "width" : 268
+    }
+  ],
+  "female_heads" : [
+    {
+      "file" : "\/avatars\/female_head_1.png",
+      "height" : 303,
+      "id" : 1,
+      "neckXRatio" : 0.39700000000000002,
+      "width" : 244
+    },
+    {
+      "file" : "\/avatars\/female_head_2.png",
+      "height" : 274,
+      "id" : 2,
+      "neckXRatio" : 0.49299999999999999,
+      "width" : 216
+    },
+    {
+      "file" : "\/avatars\/female_head_3.png",
+      "height" : 275,
+      "id" : 3,
+      "neckXRatio" : 0.501,
+      "width" : 203
+    },
+    {
+      "file" : "\/avatars\/female_head_4.png",
+      "height" : 272,
+      "id" : 4,
+      "neckXRatio" : 0.496,
+      "width" : 185
+    },
+    {
+      "file" : "\/avatars\/female_head_5.png",
+      "height" : 308,
+      "id" : 5,
+      "neckXRatio" : 0.51400000000000001,
+      "width" : 205
+    },
+    {
+      "file" : "\/avatars\/female_head_6.png",
+      "height" : 281,
+      "id" : 6,
+      "neckXRatio" : 0.56699999999999995,
+      "width" : 245
+    },
+    {
+      "file" : "\/avatars\/female_head_7.png",
+      "height" : 336,
+      "id" : 7,
+      "neckXRatio" : 0.57499999999999996,
+      "width" : 242
+    },
+    {
+      "file" : "\/avatars\/female_head_8.png",
+      "height" : 273,
+      "id" : 8,
+      "neckXRatio" : 0.443,
+      "width" : 205
+    },
+    {
+      "file" : "\/avatars\/female_head_9.png",
+      "height" : 343,
+      "id" : 9,
+      "neckXRatio" : 0.42099999999999999,
+      "width" : 216
+    },
+    {
+      "file" : "\/avatars\/female_head_10.png",
+      "height" : 287,
+      "id" : 10,
+      "neckXRatio" : 0.46800000000000003,
+      "width" : 239
+    }
+  ],
+  "male_bodies" : [
+    {
+      "file" : "\/avatars\/male_body_tier1.png",
+      "height" : 756,
+      "neckXRatio" : 0.51300000000000001,
+      "neckYRatio" : 0.189,
+      "tier" : 1,
+      "width" : 268
+    },
+    {
+      "file" : "\/avatars\/male_body_tier2.png",
+      "height" : 756,
+      "neckXRatio" : 0.51000000000000001,
+      "neckYRatio" : 0.188,
+      "tier" : 2,
+      "width" : 268
+    },
+    {
+      "file" : "\/avatars\/male_body_tier3.png",
+      "height" : 756,
+      "neckXRatio" : 0.51500000000000001,
+      "neckYRatio" : 0.184,
+      "tier" : 3,
+      "width" : 268
+    },
+    {
+      "file" : "\/avatars\/male_body_tier4.png",
+      "height" : 756,
+      "neckXRatio" : 0.51800000000000002,
+      "neckYRatio" : 0.184,
+      "tier" : 4,
+      "width" : 268
+    },
+    {
+      "file" : "\/avatars\/male_body_tier5.png",
+      "height" : 756,
+      "neckXRatio" : 0.504,
+      "neckYRatio" : 0.18099999999999999,
+      "tier" : 5,
+      "width" : 268
+    }
+  ],
+  "male_heads" : [
+    {
+      "file" : "\/avatars\/male_head_1.png",
+      "height" : 298,
+      "id" : 1,
+      "neckXRatio" : 0.56699999999999995,
+      "width" : 224
+    },
+    {
+      "file" : "\/avatars\/male_head_2.png",
+      "height" : 281,
+      "id" : 2,
+      "neckXRatio" : 0.53900000000000003,
+      "width" : 191
+    },
+    {
+      "file" : "\/avatars\/male_head_3.png",
+      "height" : 274,
+      "id" : 3,
+      "neckXRatio" : 0.51000000000000001,
+      "width" : 176
+    },
+    {
+      "file" : "\/avatars\/male_head_4.png",
+      "height" : 298,
+      "id" : 4,
+      "neckXRatio" : 0.49299999999999999,
+      "width" : 208
+    },
+    {
+      "file" : "\/avatars\/male_head_5.png",
+      "height" : 284,
+      "id" : 5,
+      "neckXRatio" : 0.50900000000000001,
+      "width" : 212
+    },
+    {
+      "file" : "\/avatars\/male_head_6.png",
+      "height" : 287,
+      "id" : 6,
+      "neckXRatio" : 0.56000000000000005,
+      "width" : 201
+    },
+    {
+      "file" : "\/avatars\/male_head_7.png",
+      "height" : 286,
+      "id" : 7,
+      "neckXRatio" : 0.53200000000000003,
+      "width" : 184
+    },
+    {
+      "file" : "\/avatars\/male_head_8.png",
+      "height" : 281,
+      "id" : 8,
+      "neckXRatio" : 0.53300000000000003,
+      "width" : 184
+    },
+    {
+      "file" : "\/avatars\/male_head_9.png",
+      "height" : 285,
+      "id" : 9,
+      "neckXRatio" : 0.40200000000000002,
+      "width" : 238
+    },
+    {
+      "file" : "\/avatars\/male_head_10.png",
+      "height" : 295,
+      "id" : 10,
+      "neckXRatio" : 0.50900000000000001,
+      "width" : 220
+    }
+  ]
+}
