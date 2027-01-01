@@ -98,12 +98,12 @@ export function AvatarRpgStage({
     spentGold: state.spentGold,
   });
 
-  // Head sizing proportional to body stage (body is 268x756 -> aspect 0.3545)
-  const headHeightPct = state.gender === 'male' ? 19.8 : 19.2;
+  // Natural anatomical head-to-body ratio (~15% of full figure height including pedestal)
+  const headHeightPct = state.gender === 'male' ? 15.2 : 14.6;
   const headWidthPct = headHeightPct * (headAsset.width / headAsset.height) * (756 / 268);
   const headLeftPct = bodyAsset.neckXRatio * 100 - headAsset.neckXRatio * headWidthPct;
-  // Slightly overlap neck cut by 2.4% for seamless join
-  const headTopPct = bodyAsset.neckYRatio * 100 - headHeightPct + 2.4;
+  // Overlap neck cleanly and feather bottom edge so no cut line shows
+  const headTopPct = bodyAsset.neckYRatio * 100 - headHeightPct + 4.3;
 
   function handleSelectGear(gearId: string, cost: number) {
     if (state.ownedGearIds.includes(gearId)) {
@@ -153,31 +153,37 @@ export function AvatarRpgStage({
           </div>
 
           <div
-            className="relative my-3 w-full max-w-[210px] overflow-visible"
+            className="relative my-3 flex w-full items-center justify-center overflow-visible py-1"
             style={{
-              aspectRatio: '268 / 756',
               background: equippedGear.auraCss,
               borderRadius: '1rem',
             }}
           >
-            {/* Headless Body Layer */}
-            <img
-              src={bodyAsset.file}
-              alt={`${state.gender === 'male' ? 'Nam' : 'Nữ'} ${bodyAsset.label}`}
-              className="pointer-events-none h-full w-full select-none object-contain"
-            />
-            {/* Transparent PNG Head Snapped onto Neck */}
-            <img
-              src={headAsset.file}
-              alt={headAsset.label}
-              className="pointer-events-none absolute select-none object-contain"
-              style={{
-                left: `${headLeftPct}%`,
-                top: `${headTopPct}%`,
-                width: `${headWidthPct}%`,
-                height: `${headHeightPct}%`,
-              }}
-            />
+            <div
+              className="relative w-full max-w-[215px] overflow-visible"
+              style={{ aspectRatio: '268 / 756' }}
+            >
+              {/* Headless Body Layer */}
+              <img
+                src={bodyAsset.file}
+                alt={`${state.gender === 'male' ? 'Nam' : 'Nữ'} ${bodyAsset.label}`}
+                className="pointer-events-none h-full w-full select-none object-contain"
+              />
+              {/* Transparent PNG Head Snapped & Blended onto Neck */}
+              <img
+                src={headAsset.file}
+                alt={headAsset.label}
+                className="pointer-events-none absolute select-none object-contain"
+                style={{
+                  left: `${headLeftPct}%`,
+                  top: `${headTopPct}%`,
+                  width: `${headWidthPct}%`,
+                  height: `${headHeightPct}%`,
+                  WebkitMaskImage: 'linear-gradient(to bottom, #000 0%, #000 78%, transparent 97%)',
+                  maskImage: 'linear-gradient(to bottom, #000 0%, #000 78%, transparent 97%)',
+                }}
+              />
+            </div>
           </div>
 
           {/* Body Tier Evolution Preview Bar */}
