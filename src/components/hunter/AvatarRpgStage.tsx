@@ -167,13 +167,13 @@ export function AvatarRpgStage({
             >
               {/* Headless Body Layer */}
               <img
-                src={bodyAsset.file}
+                src={`${bodyAsset.file}?v=skin4`}
                 alt={`${state.gender === 'male' ? 'Nam' : 'Nữ'} ${bodyAsset.label}`}
                 className="pointer-events-none h-full w-full select-none object-contain"
               />
               {/* Transparent PNG Head Snapped & Blended onto Neck */}
               <img
-                src={headAsset.file}
+                src={`${headAsset.file}?v=skin4`}
                 alt={headAsset.label}
                 className="pointer-events-none absolute select-none object-contain"
                 style={{
@@ -181,6 +181,7 @@ export function AvatarRpgStage({
                   top: `${headTopPct}%`,
                   width: `${headWidthPct}%`,
                   height: `${headHeightPct}%`,
+                  filter: 'contrast(1.04) saturate(1.08)',
                 }}
               />
             </div>
@@ -264,7 +265,7 @@ export function AvatarRpgStage({
                     }`}
                   >
                     <img
-                      src={h.file}
+                      src={`${h.file}?v=skin4`}
                       alt={h.label}
                       className="h-12 w-12 object-contain"
                     />
